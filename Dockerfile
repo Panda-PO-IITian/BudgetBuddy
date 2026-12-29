@@ -10,7 +10,8 @@ WORKDIR /work/backend
 COPY backend/ ./
 COPY --from=web /work/frontend/dist /work/frontend/dist
 COPY --from=web /work/frontend/assets /work/frontend/assets
-RUN mvn -B -ntp package
+# The public Maven endpoint can throttle shared build runners.
+RUN mvn -B -ntp -s docker-settings.xml package || mvn -B -ntp -U package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

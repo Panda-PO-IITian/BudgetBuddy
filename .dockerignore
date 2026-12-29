@@ -1,6 +1,7 @@
 *
 !backend
 !backend/pom.xml
+!backend/docker-settings.xml
 !backend/src
 !backend/src/**
 !frontend
