@@ -1,0 +1,184 @@
+.monthPick {
+  width: auto;
+  font-size: 13px;
+  max-width: 185px;
+}
+.private h1 {
+  font-size: clamp(25px, 2.2vw, 36px);
+}
+.walletRow .reconcile {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 15% auto auto;
+  gap: 14px;
+  padding: 15px 0;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.record:hover {
+  background: #f4faf7;
+}
+.record + .record,
+.meter + .meter {
+  border-top: 1px solid var(--line);
+}
+.record svg:last-child {
+  color: #78938c;
+}
+.record b {
+  max-width: 30vw;
+  text-align: right;
+}
+.voided b {
+  text-decoration: line-through;
+}
+.voided {
+  color: #758087;
+}
+.footnote {
+  font-size: 12px;
+  margin-top: 9px;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.meter {
+  padding: 16px 0;
+}
+.meter .progress,
+.private .wide .progress {
+  margin: 9px 0;
+  height: 8px;
+}
+.meter .progress i {
+  background: #16836a;
+}
+.meter strong {
+  color: #086a54;
+}
+.meter.WARN .progress i {
+  background: #eba545;
+}
+.meter.WARN strong {
+  color: #926216;
+}
+.meter.FULL .progress i,
+.meter.OVER .progress i,
+.primary.red {
+  background: #b54936;
+}
+.meter.FULL strong,
+.meter.OVER strong,
+.danger {
+  color: #a23727;
+}
+.danger {
+  font-size: 13px;
+  font-weight: bold;
+}
+.meter .line,
+.labels,
+.labelCards .line {
+  flex-wrap: wrap;
+}
+.meter .actions {
+  width: auto;
+}
+.labels {
+  display: flex;
+  gap: 9px;
+}
+.labels span {
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: #e7f5ef;
+  color: #0b5b47;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.labelCards section + section span {
+  background: #efedfe;
+  color: #524288;
+}
+.warnings {
+  background: #fff3db;
+  border-radius: 15px;
+  color: #774408;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 16px 20px;
+  text-align: left;
+  gap: 12px;
+  line-height: 1.55;
+}
+.warnings > svg:last-child {
+  margin-left: auto;
+}
+.private .card,
+.dialogBody,
+.warnings,
+.labels span {
+  overflow-wrap: anywhere;
+}
+.dialogBody select,
+.dialogBody label,
+.dialogBody input {
+  min-width: 0;
+  max-width: 100%;
+}
+.dialogBody h1 {
+  display: block;
+}
+.private .wide .line > * {
+  min-width: 0;
+}
+@media (max-width: 790px) {
+  .labelCards {
+    grid-template-columns: 1fr;
+  }
+  .controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .monthPick {
+    max-width: 48%;
+    padding: 11px 7px;
+  }
+  .record {
+    gap: 7px;
+    font-size: 13px;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .record .note {
+    grid-area: 2/2/3/3;
+    font-size: 11px;
+  }
+  .record b {
+    grid-column: 3;
+  }
+  .record > svg {
+    grid-column: 4;
+  }
+  .record .round {
+    width: 30px;
+    height: 30px;
+  }
+  .record .round svg {
+    width: 17px;
+  }
+  .private .wide .line {
+    flex-wrap: wrap;
+  }
+}

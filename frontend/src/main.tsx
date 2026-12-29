@@ -1,0 +1,417 @@
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  UserRound,
+  Sparkles,
+  ArrowUpRight,
+} from "lucide-react";
+import { Logo, Valley } from "./art";
+import { ApiError, session, submit, type Session } from "./api";
+import { Install } from "./Install";
+import Workspace from "./Workspace";
+import "./style.css";
+import "./foundation.css";
+
+const recovery = location.hash.startsWith("#reset=")
+  ? location.hash.slice(7)
+  : "";
+if (recovery) history.replaceState(null, "", location.pathname);
+function Reset() {
+  const [error, fail] = useState(""),
+    [done, finish] = useState(false),
+    [busy, wait] = useState(false);
+  return (
+    <main className="reset7">
+      <div className="card stack">
+        <Logo />
+        <h1>{done ? "Password changed" : "Choose a new password"}</h1>
+        {done ? (
+          <p>Previous sessions have expired. Sign in with your new password.</p>
+        ) : (
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy) return;
+              const password = String(
+                new FormData(e.currentTarget).get("password"),
+              );
+              wait(true);
+              try {
+                await submit("/recover", { code: recovery, password });
+                finish(true);
+                changeAccount();
+              } catch (e: any) {
+                fail(e.message);
+              } finally {
+                wait(false);
+              }
+            }}
+          >
+            <label>
+              New password
+              <input
+                type="password"
+                name="password"
+                minLength={12}
+                maxLength={72}
+                required
+                autoComplete="new-password"
+              />
+            </label>
+            <p>Use at least 12 characters and at most 72 UTF-8 bytes.</p>
+            {error && (
+              <p className="problem" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="primary" disabled={busy}>
+              Reset password
+            </button>
+          </form>
+        )}
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            location.reload();
+          }}
+        >
+          Return to Budget Buddy
+        </a>
+      </div>
+    </main>
+  );
+}
+const Demo = lazy(() => import("./Demo"));
+const sample = () => {
+  location.hash = "demo";
+};
+const changeAccount = () => {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel("bb-auth");
+  channel.postMessage("changed");
+  channel.close();
+};
+
+function Auth({ reload, failure }: { reload: () => void; failure: string }) {
+  const [joining, join] = useState(false);
+  const [show, see] = useState(false);
+  const [pending, wait] = useState(false);
+  const [message, setMessage] = useState(failure);
+  const [created, confirm] = useState(false);
+  const [password, type] = useState("");
+  function swap(register: boolean) {
+    join(register);
+    see(false);
+    type("");
+    setMessage("");
+    confirm(false);
+  }
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email")).trim();
+    const displayName = String(form.get("name") || "").trim();
+    if (
+      joining &&
+      (!displayName ||
+        [...password].length < 12 ||
+        new TextEncoder().encode(password).length > 72 ||
+        !password.trim())
+    ) {
+      setMessage(
+        "Enter a name and a password with at least 12 characters and no more than 72 UTF-8 bytes.",
+      );
+      return;
+    }
+    wait(true);
+    setMessage("");
+    try {
+      if (joining) {
+        await submit("/register", { displayName, email, password });
+        swap(false);
+        confirm(true);
+      } else {
+        await submit("/session", new URLSearchParams({ email, password }));
+        changeAccount();
+        reload();
+      }
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="gate">
+      <section className="scene">
+        <Valley />
+        <div className="brand">
+          <Logo />
+          BudgetBuddy
+        </div>
+        <div className="intro">
+          <div className="eyebrow">
+            <Sparkles size={15} />
+            Personal finance
+          </div>
+          <h1>
+            Plan for what
+            <br />
+            matters <em>next.</em>
+          </h1>
+          <p>
+            Track everyday spending, see what’s left and work out when that next
+            big purchase fits your budget.
+          </p>
+        </div>
+        <button className="explore" onClick={sample}>
+          Explore sample dashboard <ArrowUpRight size={18} />
+        </button>
+      </section>
+      <section className="access">
+        <div className="accessInner tw:mx-auto">
+          <Install />
+          {failure && (
+            <button className="text" onClick={reload}>
+              Retry connection
+            </button>
+          )}
+          <h2>{joining ? "Create your account" : "Welcome back"}</h2>
+          <p>
+            {joining
+              ? "Your Cash and Bank accounts start at ₹0."
+              : "Sign in to your personal workspace."}
+          </p>
+          <div className="switch">
+            <button
+              type="button"
+              aria-pressed={!joining}
+              disabled={pending}
+              onClick={() => swap(false)}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              aria-pressed={joining}
+              disabled={pending}
+              onClick={() => swap(true)}
+            >
+              Create account
+            </button>
+          </div>
+          {created && (
+            <p className="success" role="status">
+              Account created. Sign in with your new password.
+            </p>
+          )}
+          <form className="stack" onSubmit={send}>
+            {joining && (
+              <label>
+                Display name
+                <div className="inputbox">
+                  <UserRound />
+                  <input
+                    name="name"
+                    required
+                    autoComplete="name"
+                    maxLength={60}
+                    placeholder="Your name"
+                  />
+                </div>
+              </label>
+            )}
+            <label>
+              Email address
+              <div className="inputbox">
+                <Mail />
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  maxLength={254}
+                  placeholder="you@example.com"
+                />
+              </div>
+            </label>
+            <div>
+              <label htmlFor="password">Password</label>
+              <div className="inputbox">
+                <LockKeyhole />
+                <input
+                  id="password"
+                  name="password"
+                  type={show ? "text" : "password"}
+                  autoComplete={joining ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(e) => type(e.target.value)}
+                  minLength={joining ? 12 : 1}
+                  maxLength={72}
+                  required
+                  placeholder={
+                    joining ? "At least 12 characters" : "Enter your password"
+                  }
+                />
+                <button
+                  className="icon"
+                  type="button"
+                  aria-label={show ? "Hide password" : "Show password"}
+                  onClick={() => see(!show)}
+                >
+                  {show ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
+              {joining && (
+                <small>
+                  Use a unique test password. This local build has no email
+                  recovery.
+                </small>
+              )}
+            </div>
+            {message && (
+              <p role="alert" className="problem">
+                {message}
+              </p>
+            )}
+            <button disabled={pending} className="primary" type="submit">
+              {pending
+                ? "Please wait…"
+                : joining
+                  ? "Create my account"
+                  : "Sign in to Budget Buddy"}
+              <ArrowRight size={17} />
+            </button>
+          </form>
+          <p className="gateNote">
+            Prefer to look around first?{" "}
+            <button onClick={sample}>Try the demo</button>
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function App() {
+  const [demo, setDemo] = useState(location.hash === "#demo");
+  const [user, setUser] = useState<Session | null>();
+  const [failure, fail] = useState("");
+  const [slow, showSlow] = useState(false);
+  const [revision, refresh] = useState(0);
+  function reload() {
+    setUser(undefined);
+    fail("");
+    refresh((n) => n + 1);
+  }
+  useEffect(() => {
+    function route() {
+      setDemo(location.hash === "#demo");
+      reload();
+    }
+    window.addEventListener("hashchange", route);
+    function restore(e: PageTransitionEvent) {
+      if (e.persisted) reload();
+    }
+    window.addEventListener("pageshow", restore);
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("bb-auth")
+        : undefined;
+    if (channel) channel.onmessage = reload;
+    return () => {
+      channel?.close();
+      window.removeEventListener("hashchange", route);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    showSlow(false);
+    const timer = setTimeout(() => {
+      if (live) showSlow(true);
+    }, 2000);
+    session()
+      .then((s) => {
+        clearTimeout(timer);
+        if (live) setUser(s);
+      })
+      .catch((e) => {
+        clearTimeout(timer);
+        if (!live) return;
+        if (!(e instanceof ApiError && e.status === 401))
+          fail(
+            "The server is unavailable. You can still explore the sample dashboard.",
+          );
+        setUser(null);
+      });
+    return () => {
+      clearTimeout(timer);
+      live = false;
+    };
+  }, [demo, revision]);
+  const loading = (
+    <div className="loading tw:text-center">
+      <Logo />
+      <p role="status">
+        {slow
+          ? "The server is taking a little longer. Your records are still private."
+          : "Opening Budget Buddy…"}
+      </p>
+      {slow && (
+        <button className="text" onClick={reload}>
+          Retry connection
+        </button>
+      )}
+      <button className="text" onClick={sample}>
+        Explore the demo
+      </button>
+    </div>
+  );
+  if (demo)
+    return (
+      <Suspense fallback={loading}>
+        <Demo />
+      </Suspense>
+    );
+  if (user === undefined) return loading;
+  if (!user) return <Auth reload={reload} failure={failure} />;
+  return (
+    <Workspace
+      user={user}
+      reload={reload}
+      signout={async () => {
+        await submit("/logout", {});
+        changeAccount();
+        reload();
+      }}
+    />
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  import.meta.env.VITE_SHOWCASE === "true" ? (
+    <Suspense
+      fallback={
+        <div className="loading" role="status">
+          <Logo />
+          Opening the sample workspace…
+        </div>
+      }
+    >
+      <Demo />
+    </Suspense>
+  ) : recovery ? (
+    <Reset />
+  ) : (
+    <App />
+  ),
+);

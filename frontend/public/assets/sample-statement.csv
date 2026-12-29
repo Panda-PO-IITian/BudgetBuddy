@@ -1,0 +1,11 @@
+Date,Description,Debit,Credit,Reference,Category,Account
+2026-09-01,Salary,,40000,DEMO-1,Salary,Bank
+2026-09-03,Metro pass,1200,,DEMO-2,Transport,Bank
+2026-09-08,Groceries,4800,,DEMO-3,Food,Bank
+2026-10-01,Salary,,40000,DEMO-4,Salary,Bank
+2026-10-03,Metro pass,1200,,DEMO-5,Transport,Bank
+2026-10-08,Groceries,4600,,DEMO-6,Food,Bank
+2026-11-01,Salary,,40000,DEMO-7,Salary,Bank
+2026-11-03,Metro pass,1200,,DEMO-8,Transport,Bank
+2026-11-08,Groceries,7600,,DEMO-9,Food,Bank
+2026-11-08,Groceries,7600,,DEMO-9,Food,Bank

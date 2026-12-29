@@ -1,0 +1,354 @@
+.planner {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.planner .line {
+  flex-wrap: wrap;
+}
+.planner h2,
+.scenario summary,
+.saveTools,
+.planTools,
+.goalTabs,
+.goalTabs button,
+.emptyGoal,
+.goalHero,
+.planRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.planner h2 svg,
+.scenario summary svg {
+  width: 19px;
+  color: var(--green);
+}
+.planner .card,
+.forecast,
+.inputsCard,
+.historyPlan,
+.allocations {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.planTools,
+.emptyGoal,
+.goalHero,
+.planRow {
+  justify-content: space-between;
+}
+.planTools,
+.goalTabs,
+.saveTools {
+  flex-wrap: wrap;
+}
+.saveTools {
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: 13px;
+}
+.planner button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.goalTabs button {
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 11px 14px;
+}
+.goalTabs button[aria-pressed] {
+  border: 1px solid var(--line);
+  background: white;
+}
+.goalTabs button[aria-pressed="true"] {
+  background: #def4eb;
+  color: #025c47;
+  border-color: #94d7bd;
+}
+.goalTabs button span,
+.priority {
+  border-radius: 14px;
+  padding: 3px 8px;
+  font-size: 11px;
+  background: #edf5f3;
+  color: #31554d;
+  font-weight: bold;
+}
+.goalTabs button[aria-pressed="true"] span {
+  background: #08755a;
+  color: #fff;
+}
+.planner p,
+.planRow,
+.trendMonth,
+.planProgress,
+.stats {
+  font-size: 13px;
+  color: #526571;
+  line-height: 1.6;
+}
+.planner .emptyGoal {
+  display: flex;
+  background: linear-gradient(115deg, #fff 30%, #fff6dc);
+  align-items: center;
+  padding: clamp(22px, 3vw, 46px);
+}
+.emptyGoal h2 {
+  font-size: clamp(24px, 2.5vw, 36px);
+  letter-spacing: -1px;
+  margin: 12px 0;
+}
+.emptyGoal p {
+  max-width: 490px;
+  margin-bottom: 18px;
+}
+.emptyGoal .bike {
+  max-width: 265px;
+}
+.planGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  min-width: 0;
+  align-items: start;
+}
+.planGrid > * {
+  min-width: 0;
+}
+.goalFields,
+.exceptionFields {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.allocations .goalFields,
+.scenario .goalFields,
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.planner label {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #324d52;
+  align-content: end;
+}
+.planner input,
+.planner select {
+  font-size: 14px;
+  font-weight: 400;
+  color: #142d33;
+  max-width: 100%;
+  min-width: 0;
+}
+.planner input:invalid {
+  border-color: #c06134;
+}
+.planProgress {
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+.trendBar {
+  margin-top: 8px;
+  border-radius: 12px;
+  background: #e9efed;
+  height: 7px;
+  overflow: hidden;
+}
+.trendBar i {
+  display: block;
+  height: 100%;
+  background: #118268;
+  border-radius: 12px;
+}
+.planner .removeGoal {
+  color: #a14332;
+  margin-left: auto;
+}
+.goalHero,
+.goalPicture {
+  border-radius: 16px;
+}
+.goalHero {
+  background: linear-gradient(125deg, #064e43, #0c7057);
+  color: white;
+  padding: 20px;
+}
+.goalHero strong {
+  display: block;
+  font-size: clamp(25px, 2.6vw, 39px);
+  letter-spacing: -1.4px;
+  margin: 9px 0;
+}
+.goalHero .bike {
+  width: 35%;
+  max-width: 140px;
+}
+.goalPicture {
+  display: grid;
+  place-items: center;
+  background: #cce8cd;
+  color: #1a624f;
+  min-width: 76px;
+  height: 76px;
+  border-radius: 50%;
+}
+.goalKicker {
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--green);
+}
+.goalHero .goalKicker {
+  color: #beeed5;
+}
+.goalHero span:last-child {
+  font-size: 13px;
+}
+.planRow {
+  gap: 14px;
+}
+.planRow b {
+  color: #152e34;
+  text-align: right;
+}
+.planner .explain,
+.shockReport,
+.planner .caution,
+.planner .onTrack,
+.stats {
+  padding: 15px;
+  border-radius: 13px;
+  background: #f2f5f8;
+  font-size: 13px;
+}
+.planner .explain,
+.shockReport {
+  display: grid;
+  gap: 9px;
+}
+.planner .caution,
+.shockReport {
+  background: #fff3db;
+  color: #854110;
+}
+.planner .onTrack {
+  background: #e2f7ed;
+  color: #075c48;
+}
+.planner .stats,
+.trend {
+  display: grid;
+  gap: 13px;
+}
+.stats b {
+  display: block;
+  font-size: 17px;
+  color: #173737;
+}
+.stats div:last-child b {
+  color: var(--green);
+}
+.trend {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.trendMonth b {
+  display: block;
+  margin: 6px 0;
+  color: #18393d;
+}
+.planner summary {
+  color: var(--green);
+  font-weight: bold;
+  font-size: 14px;
+}
+.planner details[open] > :not(summary) {
+  margin-top: 14px;
+}
+.planner .scenario {
+  display: block;
+}
+.scenario summary:after {
+  content: "+";
+  margin-left: auto;
+  font-size: 20px;
+}
+.scenario[open] summary:after {
+  content: "−";
+}
+.exceptionFields {
+  grid-template-columns: 1.5fr 1fr auto;
+}
+.planner [aria-busy="true"] .forecast {
+  opacity: 0.68;
+}
+@media (max-width: 1150px) {
+  .planGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .allocations .goalFields,
+  .scenario .goalFields,
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trend {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .planner .emptyGoal {
+    flex-direction: column-reverse;
+    align-items: start;
+  }
+  .emptyGoal .bike {
+    width: 155px;
+  }
+  .planner .card {
+    padding: 16px;
+  }
+  .exceptionFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .goalFields {
+    gap: 13px 9px;
+  }
+  .planner input {
+    padding: 10px 6px;
+    font-size: 16px;
+  }
+  .goalHero {
+    padding: 15px;
+  }
+  .planTools > .saveTools {
+    width: 100%;
+  }
+  .goalTabs button {
+    padding: 8px 10px;
+  }
+  .goalPicture {
+    min-width: 58px;
+    height: 58px;
+  }
+  .planner label {
+    font-size: 12px;
+  }
+  .planner .line {
+    gap: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .planner .goalFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

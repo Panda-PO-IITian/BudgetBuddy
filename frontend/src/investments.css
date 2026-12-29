@@ -1,0 +1,501 @@
+.invest {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invest h2,
+.invToolbar,
+.invNav,
+.invChips,
+.invStat,
+.invStat > span,
+.invHeroFoot,
+.invKey,
+.invLegend,
+.invLegend span,
+.invSource a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.invToolbar,
+.invStat,
+.invHeroFoot {
+  justify-content: space-between;
+}
+.invest h2 svg {
+  color: var(--green);
+}
+.invToolbar,
+.invNav,
+.invChips,
+.invHeroFoot,
+.invKey,
+.invLegend,
+.invest .line {
+  flex-wrap: wrap;
+}
+.invNav {
+  padding: 5px;
+  background: #e8eeee;
+  border-radius: 15px;
+  width: fit-content;
+  gap: 3px;
+}
+.invNav button,
+.invChips button {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4f626a;
+  border-radius: 10px;
+  padding: 11px 17px;
+}
+.invNav button[aria-pressed="true"] {
+  background: white;
+  color: var(--green);
+  box-shadow: 0 1px 5px #172e3116;
+}
+.invChips button[aria-pressed] {
+  border: 1px solid #dce4e5;
+  background: white;
+  border-radius: 24px;
+  padding: 9px 15px;
+}
+.invChips .primary {
+  color: white;
+}
+.invChips .text {
+  color: var(--green);
+  padding: 8px;
+}
+.invChips button[aria-pressed="true"] {
+  background: #dcf4eb;
+  border-color: #8dceb2;
+  color: #075b47;
+}
+.invGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.invYears {
+  grid-column: 1/-1;
+}
+.invest .card,
+.invSave {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+.invest small,
+.invKey {
+  color: #5c717b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.invest small {
+  display: block;
+}
+.invest p {
+  color: #546970;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.invFields,
+.invWeights,
+.invPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.invWeights {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.invest label {
+  display: grid;
+  gap: 7px;
+  align-content: end;
+  color: #36535a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.invest input,
+.invest select {
+  font-weight: 400;
+  font-size: 14px;
+  color: #182a32;
+  max-width: 100%;
+  width: 100%;
+}
+.invest input:invalid {
+  border-color: #bb563b;
+}
+.invest label.invCheck {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.invCheck input {
+  width: 16px;
+  height: 16px;
+  accent-color: #087057;
+}
+.invTag {
+  display: inline-block;
+  padding: 5px 10px;
+  background: #f0ecff;
+  border-radius: 18px;
+  color: #5b45ac;
+  font-size: 11px;
+  font-weight: bold;
+}
+.invOptions,
+.invSources details {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.invest summary {
+  font-weight: bold;
+  color: var(--green);
+  font-size: 13px;
+}
+.invest details[open] > :not(summary) {
+  margin-top: 13px;
+}
+.invHero {
+  background:
+    radial-gradient(ellipse at 99% 0%, #218069 0%, transparent 58%), #06493f;
+  border-radius: 16px;
+  color: white;
+  padding: 22px;
+  font-size: 13px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.invHero:before {
+  content: "";
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  right: -80px;
+  top: -143px;
+  box-shadow:
+    0 0 0 1px #dcf9dc42,
+    0 0 0 19px #ffffff08,
+    0 0 0 20px #dcf9dc33,
+    0 0 0 42px #ffffff08,
+    0 0 0 43px #dcf9dc22,
+    0 0 0 66px #ffffff08;
+  z-index: -1;
+}
+.invHero strong {
+  font-size: clamp(26px, 2.7vw, 42px);
+  letter-spacing: -1.5px;
+  display: block;
+  margin: 9px 0 6px;
+}
+.invHero > span,
+.invHeroFoot span {
+  color: #d5f4e7;
+}
+.invHeroFoot b {
+  color: white;
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  letter-spacing: -0.35px;
+}
+.invMeter,
+.invBuckets {
+  display: flex;
+  background: #ecce81;
+  border-radius: 10px;
+  overflow: hidden;
+  height: 9px;
+  margin: 20px 0 14px;
+}
+.invMeter i {
+  background: #ecce81;
+}
+.invBuckets {
+  margin: 0;
+  height: 15px;
+}
+.invLegend {
+  font-size: 12px;
+}
+.invBuckets span:first-child,
+.invLegend span:first-child i {
+  background: #ebc36c;
+}
+.invBuckets span:nth-child(2),
+.invLegend span:nth-child(2) i {
+  background: #169074;
+}
+.invBuckets span:nth-child(3),
+.invLegend span:nth-child(3) i {
+  background: #8c80d8;
+}
+.invStat {
+  font-size: 14px;
+}
+.invStat span {
+  color: #455e68;
+  font-size: 13px;
+}
+.invStat b {
+  text-align: right;
+}
+.invAccessible,
+.invPair > div {
+  background: #eff8f4;
+  border: 1px solid #deeee6;
+  border-radius: 13px;
+  padding: 15px;
+}
+.invAccessible p {
+  margin-top: 9px;
+}
+.invAccessible b,
+.invGreen {
+  color: #05644c;
+}
+.invRed,
+.invest .invRed {
+  color: #a53920;
+}
+.invPair > div {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  font-size: 13px;
+}
+.invPair > div + div {
+  background: #f3f3fa;
+  border-color: #e5e4f5;
+}
+.invPair b {
+  font-size: 18px;
+  letter-spacing: -0.5px;
+}
+.invScroll {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.invSchedule {
+  max-height: 365px;
+}
+.invScroll table {
+  width: 100%;
+  font-size: 13px;
+  text-align: right;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.invScroll thead {
+  position: sticky;
+  top: 0;
+  background: #f5f8f8;
+  color: #546970;
+  font-size: 12px;
+}
+.invScroll td,
+.invScroll th {
+  padding: 14px 12px;
+}
+.invScroll td:first-child,
+.invScroll th:first-child {
+  text-align: left;
+}
+.invScroll td {
+  border-top: 1px solid var(--line);
+}
+.invCurrent {
+  background: #eef9f4;
+}
+.invBars {
+  display: grid;
+  gap: 4px;
+  min-width: 112px;
+}
+.invBars i {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+}
+.invBars i,
+.invKey i {
+  background: #eac36e;
+}
+.invBars i + i,
+.invKey i + i {
+  background: #118268;
+}
+.invKey i,
+.invLegend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.invSavedRow,
+.invSource {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+}
+.invSource {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+}
+.invSource a {
+  color: var(--green);
+  font-weight: bold;
+  font-size: 13px;
+  width: fit-content;
+}
+.invProblem {
+  min-height: 180px;
+  justify-items: start;
+}
+.invest button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.invSave {
+  margin-top: 18px;
+}
+@media (max-width: 1070px) {
+  .invGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .invScroll .barHead {
+    display: none;
+  }
+  .invYears .invKey {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .invNav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .invNav button,
+  .invChips button[aria-pressed] {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  .invChips {
+    gap: 6px;
+  }
+  .invToolbar .invChips:last-child {
+    margin-left: auto;
+  }
+  .invest .card {
+    padding: 15px;
+  }
+  .invHero {
+    padding: 17px;
+  }
+  .invFields,
+  .invWeights,
+  .invPair {
+    gap: 10px;
+  }
+  .invest input,
+  .invest select {
+    padding: 10px 7px;
+    font-size: 16px;
+  }
+  .invSavedRow,
+  .invSource {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .invSavedRow button,
+  .invSource button {
+    justify-self: start;
+  }
+  .invPair > div {
+    padding: 10px;
+  }
+  .invPair b {
+    font-size: 15px;
+  }
+  .invStat {
+    flex-wrap: wrap;
+  }
+  .invScroll td,
+  .invScroll th {
+    padding: 12px 10px;
+  }
+}
+@media (max-width: 700px) {
+  .invScroll:not(.invSchedule) {
+    overflow: visible;
+  }
+  .invScroll table,
+  .invScroll tbody {
+    display: block;
+    white-space: normal;
+  }
+  .invScroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .invScroll tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px 13px;
+    padding: 14px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+  .invScroll tr:last-child {
+    border: 0;
+  }
+  .invScroll td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .invScroll td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 700;
+  }
+  .invScroll td[data-col]:before {
+    display: block;
+    content: attr(data-col);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .invScroll .invCurrent {
+    border-radius: 10px;
+  }
+  .invSchedule {
+    max-height: 400px;
+  }
+}
+
+.invSource button.text {
+  display: block;
+  line-height: 1.45;
+  text-align: left;
+}

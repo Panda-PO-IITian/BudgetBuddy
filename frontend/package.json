@@ -1,0 +1,30 @@
+{
+  "name": "budget-buddy-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:hosting": "node hosting.mjs",
+    "build": "tsc --noEmit && vite build && node install.mjs",
+    "test": "node --test test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "lucide-react": "0.511.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "esbuild": "0.28.2",
+    "prettier": "^3.5.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  },
+  "version": "1.0.0"
+}

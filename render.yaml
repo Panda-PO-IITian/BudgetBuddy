@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: budgetbuddy-india-api
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "0"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xmx240m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Xss512k"

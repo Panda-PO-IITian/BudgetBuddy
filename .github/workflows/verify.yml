@@ -1,0 +1,69 @@
+name: Verify Budget Buddy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: budgetbuddy_test
+          POSTGRES_PASSWORD: ci_disposable
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      POSTGRES_USER: postgres
+      POSTGRES_DB: budgetbuddy_test
+      PGPASSWORD: ci_disposable
+      APP_PASSWORD: ci_app_disposable
+      BB_TEST_USERNAME: bb_app
+      BB_TEST_PASSWORD: ci_app_disposable
+      BB_TEST_URL: jdbc:postgresql://127.0.0.1:5432/budgetbuddy_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Check upgrade on a disposable database
+        run: |
+          sh scripts/init-db.sh
+          psql -X -U postgres -d budgetbuddy_test -f scripts/test-upgrade.sql
+      - name: Check demo and build full UI
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build:hosting
+          npm run build
+      - name: Package and test with PostgreSQL
+        working-directory: backend
+        run: mvn -B -ntp verify
+      - name: Exercise accounts, ledgers and planning in Chromium
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          export DB_URL="$BB_TEST_URL" DB_USERNAME="$BB_TEST_USERNAME" DB_PASSWORD="$BB_TEST_PASSWORD"
+          COOKIE_SECURE=false java -jar ../backend/target/budgetbuddy-1.0.0.jar > "$RUNNER_TEMP/server.log" 2>&1 &
+          app=$!
+          trap 'kill "$app" || true' EXIT
+          curl --retry 40 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8080/ -o /dev/null
+          npm run test:e2e
