@@ -33,9 +33,9 @@ A preview makes no ledger changes. Confirmation parses the file again and checks
 
 ## How can I explain Ask Buddy in an interview?
 
-A question first passes through local intent recognition. For a budget question, Java checks workspace membership, resolves the month and category, then calls the same function that powers Budgets. The response contains exact rupee amounts plus two sets of labels and explanations. Changing the language keeps the values. A model can optionally select an approved tip. It cannot supply figures, receive a bank statement or modify the ledger.
+A question first passes through local intent recognition. For a budget question, Java checks workspace membership, resolves the month and category, then calls the same function that powers Budgets. The response contains exact rupee amounts and English explanations. A model can optionally select an approved tip. It cannot supply figures, receive a bank statement or modify the ledger.
 
-[Run the bilingual walkthrough](Phase-6.md) to demonstrate a deadline, a monthly shortfall and an alternative.
+[Run the assistant walkthrough](Phase-6.md) to demonstrate a deadline, a monthly shortfall and an alternative.
 
 ## What keeps a family account separate?
 
@@ -43,4 +43,4 @@ A household starts with a new workspace ID. The server verifies membership for e
 
 ## Showing the project
 
-Open the [interactive demo](https://budgetbuddy-india.vercel.app/). Start with monthly savings and the motorcycle goal. Change the deadline, compare the monthly requirement, and explain why an assumed return can change the result. Reload to reset the sample. Use the [full setup](Deployment.md) for private workspaces, statement imports and the bilingual assistant.
+Open the [interactive demo](https://budgetbuddy-india.vercel.app/). Start with monthly savings and the motorcycle goal. Change the deadline, compare the monthly requirement, and explain why an assumed return can change the result. Reload to reset the sample. Use the [full setup](Deployment.md) for private workspaces, statement imports and Ask Buddy.

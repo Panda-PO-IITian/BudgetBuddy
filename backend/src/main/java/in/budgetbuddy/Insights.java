@@ -118,34 +118,119 @@ class Insights {
         });
         return new Trends(history.subList(6,12),changes,patterns,forecast(history,now));
     }
-    record Group(String name,int size,int base){}
-    record Peer(String category,BigDecimal mine,BigDecimal average,BigDecimal median){}
-    record Comparison(String month,boolean suppressed,Integer count,List<Peer> categories){}
+    // Stable IDs. The group is self-selected. Income bands are per person.
+    record Group(String name,int size,int income,int people,int housing){}
     static final List<Group> GROUPS=List.of(
-        new Group("Individual · 18–24 · under ₹25k",48,3800),
-        new Group("Individual · 25–34 · ₹25k–50k",60,5800),
-        new Group("Household of 3 · 35–44 · ₹50k–1L",40,8700),
-        new Group("Household of 4 · 45–54 · ₹50k–1L",36,9400),
-        new Group("Individual · 55+ · under ₹25k",18,4700));
+        new Group("Student · 18–24 · hostel · metro · under ₹15k",48,10000,1,18),
+        new Group("Salaried · 25–34 · renting · metro · ₹25k–50k",60,36000,1,30),
+        new Group("Family of 3 · 35–44 · renting · city · ₹15k–25k",40,21000,3,24),
+        new Group("Self-employed · 35–54 · own home · town · ₹25k–50k",36,35000,1,9),
+        new Group("Retired · 60+ · renting · metro · under ₹15k",18,13000,1,32),
+        new Group("Retired · 60+ · own home · town · ₹15k–25k",50,20000,1,9),
+        new Group("Student · 18–24 · with family · town · under ₹15k",56,8000,1,0),
+        new Group("Salaried · 18–24 · shared flat · city · ₹15k–25k",52,20000,1,22),
+        new Group("Family of 4 · 45–54 · own home · metro · ₹25k–50k",52,30000,4,14),
+        new Group("Self-employed · 25–34 · renting · city · ₹50k+",42,65000,1,23));
     static List<String> groupNames(){return GROUPS.stream().map(Group::name).toList();}
-    // Only fixed fictional cohorts. No identifiers, real peer data or intersections.
-    Comparison compare(UUID wid,int index){
-        if(index<0||index>=GROUPS.size())throw new Problem(400,"Select an example group.");
-        var g=GROUPS.get(index);
-        String period=YearMonth.now(clock).minusMonths(1).toString();
-        if(g.size<30)return new Comparison(period,true,null,List.of());
-        var own=report(wid,period).totals;
-        var data=new ArrayList<Peer>();var rng=new Random(82611L+index);
-        int j=0;
-        for(String category:List.of("Food","Transport","Housing","Health","Education","Shopping","Other")){
-            var sample=new ArrayList<BigDecimal>();
-            int scale=new int[]{100,40,145,16,33,47,25}[j++];
-            for(int person=0;person<g.size;person++){
-                int total=rng.nextInt(6)==0?0:g.base*scale*(50+rng.nextInt(101))/10000;
-                sample.add(valueOf(total));
+    static final List<String> CATS=List.of("Food","Transport","Entertainment","Housing","Health","Education","Shopping","Other","Total");
+    record Peer(String category,BigDecimal mine,BigDecimal average,BigDecimal median,
+                BigDecimal mineShare,BigDecimal averageShare,BigDecimal medianShare){}
+    record Comparison(String month,boolean suppressed,Integer count,List<Peer> categories){}
+    record Stats(String category,BigDecimal average,BigDecimal median,BigDecimal averageShare,BigDecimal medianShare){}
+    static Group group(int i){
+        if(i<0||i>=GROUPS.size())throw new Problem(400,"Select a comparison group.");
+        return GROUPS.get(i);
+    }
+    static BigDecimal percent(BigDecimal a,BigDecimal b){
+        return a==null||b.signum()<=0?null:a.multiply(valueOf(100)).divide(b,2,HALF_UP);
+    }
+    static Map<String,BigDecimal> normalized(Summary own){
+        var amounts=new HashMap<String,BigDecimal>();
+        own.categories.forEach((key,v)->{
+            var cat=CATS.stream().filter(c->!c.equals("Total")&&c.equalsIgnoreCase(key)).findFirst().orElse("Other");
+            amounts.merge(cat,v,BigDecimal::add);
+        });
+        amounts.put("Total",own.net);
+        return amounts;
+    }
+    static List<Stats> examples(int index){
+        var g=group(index);
+        if(g.size<30)return List.of();
+        var rng=new Random(82611L+index);
+        var money=new LinkedHashMap<String,List<BigDecimal>>();
+        var ratios=new HashMap<String,List<BigDecimal>>();
+        int[] weights={22,9,6,g.housing,5,6,10,4};
+        for(int i=0;i<g.size;i++){
+            int income=g.income*(90+rng.nextInt(21))/100,total=0;
+            for(int j=0;j<CATS.size();j++){
+                String c=CATS.get(j);
+                int v=j==weights.length?total:income*weights[j]*(50+rng.nextInt(101))/10000;
+                total+=v;
+                money.computeIfAbsent(c,k->new ArrayList<>()).add(valueOf(v));
+                ratios.computeIfAbsent(c,k->new ArrayList<>()).add(percent(valueOf(v),valueOf(income)));
             }
-            data.add(new Peer(category,own.records==0?null:own.categories.getOrDefault(category,ZERO),mean(sample),median(sample)));
         }
-        return new Comparison(period,false,g.size,data);
+        return CATS.stream().map(c->new Stats(c,mean(money.get(c)),median(money.get(c)),
+            mean(ratios.get(c)),median(ratios.get(c)))).toList();
+    }
+    LocalDate completed(){return YearMonth.now(clock).minusMonths(1).atDay(1);}
+    int participation(UUID wid){
+        return db.sql("SELECT DISTINCT cohort FROM community_sample WHERE workspace_id=? AND period=?")
+            .params(wid,completed()).query(Integer.class).optional().orElse(-1);
+    }
+    void contribute(UUID user,UUID wid,int index,String month,boolean join){
+        var period=completed();
+        if(!YearMonth.from(period).toString().equals(month))throw new Problem(409,"Refresh for the new month.");
+        db.sql("DELETE FROM community_sample WHERE period<?").param(period).update();
+        if(!join){
+            db.sql("DELETE FROM community_sample WHERE user_id=? AND period=?").params(user,period).update();
+            return;
+        }
+        if(group(index).people!=1)throw new Problem(400,"Only individual profiles can contribute.");
+        if(participation(wid)!=-1)throw new Problem(409,"Withdraw your existing contribution first.");
+        var own=report(wid,month).totals;
+        if(own.income.signum()<=0||own.expenses.signum()<=0)
+            throw new Problem(400,"Record both income and spending for the last completed month first.");
+        var values=normalized(own);
+        for(String c:CATS){
+            var amount=values.getOrDefault(c,ZERO);
+            db.sql("INSERT INTO community_sample(user_id,workspace_id,period,cohort,category,amount,share) VALUES(?,?,?,?,?,?,?)")
+                .params(user,wid,period,index,c,amount.setScale(-2,HALF_UP).min(valueOf(200000)).max(valueOf(-200000)),
+                    percent(amount,own.income).setScale(0,HALF_UP).min(valueOf(200)).max(valueOf(-200))).update();
+        }
+    }
+    List<Stats> community(LocalDate period,int index){
+        // Atomic release prevents viewers from differencing successive averages.
+        db.sql("""
+            INSERT INTO community_release
+            SELECT period,cohort,category, round(avg(amount),-2),
+              round((percentile_cont(0.5) WITHIN GROUP (ORDER BY amount))::numeric,-2),
+              round(avg(share)),round((percentile_cont(0.5) WITHIN GROUP (ORDER BY share))::numeric)
+            FROM community_sample WHERE period=? AND cohort=?
+            GROUP BY period,cohort,category HAVING count(DISTINCT user_id)>=30
+            ORDER BY category ON CONFLICT DO NOTHING
+            """).params(period,index).update();
+        return db.sql("""
+            SELECT category,average,median,average_share,median_share FROM community_release
+            WHERE period=? AND cohort=?
+            """).params(period,index).query(Stats.class).list();
+    }
+    Comparison compare(UUID wid,int index,int people,boolean real){
+        var g=group(index);
+        if(people<1||people>30)throw new Problem(400,"Choose 1 to 30 people.");
+        LocalDate start=completed();
+        String period=YearMonth.from(start).toString();
+        var stats=real?community(start,index):examples(index);
+        if(stats.size()!=CATS.size())return new Comparison(period,true,null,List.of());
+        var own=report(wid,period).totals;
+        var values=normalized(own);
+        var data=new ArrayList<Peer>();
+        for(var c:CATS){
+            var s=stats.stream().filter(t->t.category.equals(c)).findFirst().orElseThrow();
+            var amount=own.records==0?null:values.getOrDefault(c,ZERO);
+            data.add(new Peer(c,amount==null?null:amount.divide(valueOf(people),2,HALF_UP),
+                s.average,s.median,percent(amount,own.income),s.averageShare,s.medianShare));
+        }
+        return new Comparison(period,false,real?null:g.size,data);
     }
 }

@@ -1,9 +1,7 @@
-import { savedLanguage, saveLanguage } from "./answerLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUp,
-  Languages,
   ShieldCheck,
   CalendarDays,
   ChartNoAxesCombined,
@@ -18,7 +16,7 @@ import {
 import { type Overview, request, submit } from "./api";
 import { money } from "./format";
 import "./buddy.css";
-type Words = { en: string; hi: string };
+type Words = { en: string };
 export type Example = {
   mode: "FD" | "SIP";
   amount: string;
@@ -48,57 +46,21 @@ type Result = {
   source: "LOCAL" | "GUIDED" | "FALLBACK";
   tip?: Words;
 };
-const views: Record<View, [number, string, string]> = {
-  overview: [0, "Open overview", "सारांश खोलें"],
-  transactions: [1, "Check transactions", "लेनदेन देखें"],
-  budgets: [2, "Review budgets", "बजट देखें"],
-  goals: [4, "Open savings planner", "बचत योजना देखें"],
-  investments: [5, "Open calculator", "कैलकुलेटर खोलें"],
-  insights: [6, "See trends", "रुझान देखें"],
+const views: Record<View, [number, string]> = {
+  overview: [0, "Open overview"],
+  transactions: [1, "Check transactions"],
+  budgets: [2, "Review budgets"],
+  goals: [4, "Open savings planner"],
+  investments: [5, "Open calculator"],
+  insights: [6, "See trends"],
 };
 const starters = [
-  [
-    ReceiptText,
-    "Spending",
-    "खर्च",
-    "How much did I spend last month?",
-    "पिछले महीने कितना खर्च हुआ?",
-  ],
-  [
-    Wallet,
-    "Budgets",
-    "बजट",
-    "How much of my food budget is left?",
-    "खाने के बजट में कितना बचा है?",
-  ],
-  [
-    Target,
-    "Savings goals",
-    "बचत लक्ष्य",
-    "Can I reach my goal in 12 months at 0%?",
-    "क्या मैं १२ महीने में ०% पर अपना लक्ष्य पूरा कर सकता हूँ?",
-  ],
-  [
-    ChartNoAxesCombined,
-    "Forecast",
-    "अनुमान",
-    "Estimate my spending this month",
-    "इस महीने के खर्च का अनुमान बताएं",
-  ],
-  [
-    Calculator,
-    "Fixed deposit",
-    "एफडी",
-    "FD ₹1 lakh at 7% for 1 year",
-    "एफडी ₹१ लाख पर ७% से १ साल",
-  ],
-  [
-    CalendarDays,
-    "Monthly SIP",
-    "मासिक एसआईपी",
-    "SIP ₹5,000 at 8% for 3 years",
-    "एसआईपी ₹५,००० प्रति माह ८% से ३ साल",
-  ],
+  [ReceiptText, "Spending", "How much did I spend last month?"],
+  [Wallet, "Budgets", "How much of my food budget is left?"],
+  [Target, "Savings goals", "Can I reach my goal in 12 months at 0%?"],
+  [ChartNoAxesCombined, "Forecast", "Estimate my spending this month"],
+  [Calculator, "Fixed deposit", "FD ₹1 lakh at 7% for 1 year"],
+  [CalendarDays, "Monthly SIP", "SIP ₹5,000 at 8% for 3 years"],
 ] as const;
 function BuddyMark() {
   return (
@@ -143,8 +105,8 @@ export default function Buddy({
   visit: (tab: number, month?: string, example?: Example) => void;
 }) {
   const path = "/workspaces/" + data.workspace.id + "/buddy";
-  const [lang, language] = useState<"en" | "hi">(() => savedLanguage() ?? "en"),
-    [q, edit] = useState(""),
+
+  const [q, edit] = useState(""),
     [month, period] = useState(data.month);
   const [reply, set] = useState<Result>(),
     [asked, echo] = useState(""),
@@ -152,12 +114,9 @@ export default function Buddy({
     [error, fail] = useState("");
   const [enabled, enable] = useState(false),
     [consent, allow] = useState(false);
-  const manualLanguage = useRef(!!savedLanguage());
   const field = useRef<HTMLTextAreaElement>(null),
     result = useRef<HTMLDivElement>(null);
-  const hi = lang === "hi",
-    t = (en: string, hindi: string) => (hi ? hindi : en),
-    a = reply?.answer;
+  const a = reply?.answer;
   useEffect(() => {
     let live = true;
     request<{ enabled: boolean }>(path)
@@ -188,8 +147,6 @@ export default function Buddy({
     wait(true);
     fail("");
     set(undefined);
-    if (!manualLanguage.current)
-      language(/[\u0900-\u097F]/.test(text) ? "hi" : "en");
     echo(text);
     allow(false);
     try {
@@ -205,50 +162,27 @@ export default function Buddy({
       else
         fail(
           e.status === 429
-            ? t("Please wait before asking again.", "फिर पूछने से पहले थोड़ा रुकें।")
-            : t(
-                "I couldn't load that answer. Check the connection and retry.",
-                "जवाब नहीं मिला। कनेक्शन जाँचें और फिर पूछें।",
-              ),
+            ? "Please wait before asking again."
+            : "I couldn't load that answer. Check the connection and retry.",
         );
     } finally {
       wait(false);
     }
   }
   return (
-    <section className="wide bbAsk" lang={lang}>
+    <section className="wide bbAsk" lang="en">
       <div className="bbHero">
         <div className="bbRow">
           <div className="bbWelcome">
             <BuddyMark />
             <div>
-              <h2>
-                {t("What would you like to know?", "आप क्या जानना चाहते हैं?")}
-              </h2>
+              <h2>{"What would you like to know?"}</h2>
               <p>
-                {t(
-                  "Ask in English, Hindi or Hinglish. I can explain your numbers without changing them.",
-                  "अंग्रेज़ी, हिंदी या हिंग्लिश में पूछें। आपके रिकॉर्ड नहीं बदलेंगे।",
-                )}
+                {
+                  "Ask about spending, savings or a calculation. Your records stay unchanged."
+                }
               </p>
             </div>
-          </div>
-          <div className="bbSwitch" role="group" aria-label="Answer language">
-            <Languages size={16} />
-            {(["en", "hi"] as const).map((l) => (
-              <button
-                key={l}
-                aria-pressed={lang === l}
-                lang={l}
-                onClick={() => {
-                  manualLanguage.current = true;
-                  saveLanguage(l);
-                  language(l);
-                }}
-              >
-                {l === "en" ? "English" : "हिंदी"}
-              </button>
-            ))}
           </div>
         </div>
         <form
@@ -259,7 +193,7 @@ export default function Buddy({
         >
           <div className="bbCompose">
             <textarea
-              aria-label={t("Your question", "आपका सवाल")}
+              aria-label={"Your question"}
               ref={field}
               lang="und"
               dir="auto"
@@ -267,10 +201,7 @@ export default function Buddy({
               maxLength={320}
               value={q}
               disabled={busy}
-              placeholder={t(
-                "Try “Can I afford my bike in 12 months?”",
-                "जैसे “क्या मैं १२ महीने में बाइक खरीद सकता हूँ?”",
-              )}
+              placeholder={"Try “Can I afford my bike in 12 months?”"}
               onChange={(e) => {
                 edit(e.target.value);
                 set(undefined);
@@ -289,10 +220,10 @@ export default function Buddy({
             />
             <div className="bbRow">
               <label>
-                {t("View month", "महीना")}
+                {"View month"}
                 <input
                   type="month"
-                  aria-label={t("Question month", "सवाल का महीना")}
+                  aria-label={"Question month"}
                   min="1900-01"
                   max={data.today.slice(0, 7)}
                   value={month}
@@ -306,7 +237,7 @@ export default function Buddy({
               <div className="bbSend">
                 <small>{q.length}/320</small>
                 <button className="primary" disabled={busy || !q.trim()}>
-                  {busy ? t("Checking…", "जाँच जारी है…") : t("Ask", "पूछें")}
+                  {busy ? "Checking…" : "Ask"}
                   <ArrowUp size={17} />
                 </button>
               </div>
@@ -320,19 +251,17 @@ export default function Buddy({
                 disabled={busy}
                 onChange={(e) => allow(e.target.checked)}
               />
-              {t(
-                "For this answer, let the local model choose a tip. It sees only the topic and approved tips.",
-                "इस जवाब के लिए स्थानीय मॉडल को सुझाव चुनने दें। उसे सिर्फ़ विषय और स्वीकृत सुझाव मिलेंगे।",
-              )}
+              {
+                "For this answer, let the local model choose a tip. It sees only the topic and approved tips."
+              }
             </label>
           )}
         </form>
         <p className="bbSecure">
           <ShieldCheck size={15} />
-          {t(
-            "Read-only · No saved chat history · Never enter passwords or account numbers.",
-            "सिर्फ़ पढ़ने की अनुमति · चैट सेव नहीं होती · पासवर्ड या खाता नंबर न लिखें।",
-          )}
+          {
+            "Read-only · No saved chat history · Never enter passwords or account numbers."
+          }
         </p>
       </div>
       {error && (
@@ -351,33 +280,27 @@ export default function Buddy({
             <div className="bbBadge">
               <ShieldCheck size={16} />
               {reply.source === "GUIDED"
-                ? t(
-                    "Local calculation · Model-selected tip",
-                    "स्थानीय गणना · मॉडल ने सुझाव चुना",
-                  )
+                ? "Local calculation · Model-selected tip"
                 : reply.source === "FALLBACK"
-                  ? t(
-                      "Model unavailable · Local answer",
-                      "मॉडल अनुपलब्ध · स्थानीय जवाब",
-                    )
-                  : t("Local answer", "स्थानीय जवाब")}
+                  ? "Model unavailable · Local answer"
+                  : "Local answer"}
             </div>
             <button className="text" onClick={() => draft("")}>
               <RotateCcw size={15} />
-              {t("New question", "नया सवाल")}
+              {"New question"}
             </button>
           </div>
           <p className="bbQuote" dir="auto">
             {asked}
           </p>
-          <h2>{a.title[lang]}</h2>
+          <h2>{a.title.en}</h2>
           {(a.period || a.subject) && (
             <p className="bbPeriod">
               {[
                 a.subject,
                 a.period &&
                   new Date(a.period + "-01T12:00:00Z").toLocaleDateString(
-                    hi ? "hi-IN" : "en-IN",
+                    "en-IN",
                     {
                       timeZone: "Asia/Kolkata",
                       month: "long",
@@ -386,7 +309,7 @@ export default function Buddy({
                   ),
                 a.period === data.today.slice(0, 7) &&
                   a.topic !== "TREND" &&
-                  t("Month to date", "इस महीने अब तक"),
+                  "Month to date",
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -396,7 +319,7 @@ export default function Buddy({
             <dl>
               {a.facts.map(({ label, value, unit }, i) => (
                 <div key={i}>
-                  <dt>{label[lang]}</dt>
+                  <dt>{label.en}</dt>
                   <dd>{unit === "INR" ? money(value) : value + unit}</dd>
                 </div>
               ))}
@@ -420,11 +343,11 @@ export default function Buddy({
               ))}
             </div>
           )}
-          <p>{a.explanation[lang]}</p>
+          <p>{a.explanation.en}</p>
           {reply.tip && (
             <p className="bbTip">
               <Lightbulb size={18} />
-              {reply.tip[lang]}
+              {reply.tip.en}
             </p>
           )}
           <div className="bbLinks">
@@ -435,40 +358,39 @@ export default function Buddy({
                 field.current?.select();
               }}
             >
-              {t("Edit question", "सवाल बदलें")}
+              {"Edit question"}
             </button>
             <button
               className="primary"
               onClick={() => visit(views[a.view][0], a.period, a.scenario)}
             >
-              {views[a.view][hi ? 2 : 1]}
+              {views[a.view][1]}
               <ArrowRight size={16} />
             </button>
           </div>
         </div>
       )}
       <div className="bbIdeas">
-        <h2>{t("Try a question", "एक सवाल चुनें")}</h2>
+        <h2>{"Try a question"}</h2>
         <p>
-          {t(
-            "Choose a starting point, then edit the question before asking. Rates are examples.",
-            "एक सवाल चुनें और अपनी ज़रूरत के हिसाब से बदलें। दरें केवल उदाहरण हैं।",
-          )}
+          {
+            "Choose a starting point, then edit the question before asking. Rates are examples."
+          }
         </p>
         <div>
-          {starters.map(([Icon, en, h, qe, qh]) => (
+          {starters.map(([Icon, en, qe]) => (
             <button
               className="card"
               key={en}
               disabled={busy}
-              onClick={() => draft(t(qe, qh))}
+              onClick={() => draft(qe)}
             >
               <span>
                 <Icon size={17} />
-                {t(en, h)}
+                {en}
                 <ChevronRight size={16} />
               </span>
-              <span>{t(qe, qh)}</span>
+              <span>{qe}</span>
             </button>
           ))}
         </div>

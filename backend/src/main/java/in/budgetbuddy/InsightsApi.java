@@ -23,7 +23,9 @@ class InsightsApi {
     @GetMapping("/trends")
     Map<String,Object> trends(Principal p,@PathVariable UUID workspaceId){
         ledger.access(identity.current(p).id(),workspaceId,false);
-        return Map.of("history",insights.trends(workspaceId),"groups",Insights.groupNames());
+        return Map.of("history",insights.trends(workspaceId),"groups",Insights.groupNames(),
+            "sizes",Insights.GROUPS.stream().map(Insights.Group::people).toList(),
+            "contributed",insights.participation(workspaceId));
     }
     record Review(@NotBlank @Size(max=40) String category,@NotNull Boolean expected,@NotNull String period){}
     @PostMapping("/trends/review")
@@ -36,12 +38,21 @@ class InsightsApi {
         db.sql(r.expected?"INSERT INTO trend_review(workspace_id,period,category) VALUES(?,?,?) ON CONFLICT DO NOTHING":
             "DELETE FROM trend_review WHERE workspace_id=? AND period=? AND category=?").params(workspaceId,start,c).update();
     }
-    record OptIn(@NotNull @AssertTrue Boolean optIn,@NotNull Integer group){}
+    record OptIn(@NotNull @AssertTrue Boolean optIn,@NotNull Integer group,Integer people,Boolean community){}
+    record Participation(@NotNull Boolean join,@NotNull Integer group,@NotNull String month){}
+    @PostMapping("/community")
+    @Transactional
+    public void participate(Principal p,@PathVariable UUID workspaceId,@Valid @RequestBody Participation r){
+        var user=identity.current(p).id();
+        if(ledger.access(user,workspaceId,true).household())throw new Problem(403,"Personal workspaces only.");
+        if(r.join&&!limits.take("participate:"+user,5))throw new Problem(429,"Try again later.");
+        insights.contribute(user,workspaceId,r.group,r.month,r.join);
+    }
     @PostMapping("/comparison")
     Insights.Comparison compare(Principal p,@PathVariable UUID workspaceId,@Valid @RequestBody OptIn request){
         UUID user=identity.current(p).id();ledger.access(user,workspaceId,false);
         if(!limits.take("example:"+user,30))throw new Problem(429,"Try again after 15 minutes.");
-        return insights.compare(workspaceId,request.group);
+        return insights.compare(workspaceId,request.group,request.people==null?1:request.people,Boolean.TRUE.equals(request.community));
     }
     @GetMapping("/reports")
     ResponseEntity<byte[]> export(Principal p,@PathVariable UUID workspaceId,@RequestParam String period,

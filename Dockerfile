@@ -20,4 +20,4 @@ COPY --from=web /work/frontend/licenses /app/licenses
 USER 10001:10001
 ENV BIND_ADDRESS=0.0.0.0
 EXPOSE 8080
-ENTRYPOINT ["java","-jar","/app/budgetbuddy.jar"]
+ENTRYPOINT ["java","-XX:TieredStopAtLevel=1","-jar","/app/budgetbuddy.jar"]

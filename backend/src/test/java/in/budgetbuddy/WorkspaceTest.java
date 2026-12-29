@@ -27,6 +27,29 @@ class WorkspaceTest {
     @Autowired JdbcClient db;
     static final JsonMapper JSON = JsonMapper.builder().build();
 
+    @Autowired Insights insights;
+    @Test @Order(90) @org.springframework.transaction.annotation.Transactional
+    void monthlyReleaseAtThirtyIsStable(){
+        var period=java.time.LocalDate.of(1992,5,1);
+        var wid=UUID.randomUUID();
+        db.sql("INSERT INTO workspace(id,name) VALUES(?,'Threshold test')").param(wid).update();
+        for(int i=1;i<=31;i++){
+            UUID user=UUID.randomUUID();
+            db.sql("INSERT INTO app_user(id,email,display_name,password_hash) VALUES(?,?,'Profile','unused')")
+                .params(user,user+"@example.org").update();
+            db.sql("INSERT INTO community_sample VALUES(?,?,?,0,'Food',?,?)")
+                .params(user,wid,period,i==31?100000:100*i,i).update();
+            if(i==29)assertTrue(insights.community(period,0).isEmpty());
+            if(i>=30){
+                var stats=insights.community(period,0);
+                assertEquals(1,stats.size());
+                assertEquals(1600,stats.getFirst().median().intValue());
+                assertEquals(1600,stats.getFirst().average().intValue());
+            }
+        }
+        assertTrue(insights.community(period,1).isEmpty());
+    }
+
     private final class Browser {
         final String email = UUID.randomUUID()+"@example.org";
         final String password = UUID.randomUUID().toString();
@@ -382,6 +405,26 @@ class WorkspaceTest {
         assertTrue(small.get("suppressed").asBoolean());assertTrue(small.get("categories").isEmpty());
         a.send(a.post(path+"/comparison",group.replace("true","false")),400);
         assertEquals(48,JSON.readTree(a.send(a.post(path+"/comparison",group.replace("4","0")),200).body()).get("count").asInt());
+        String demo="{\"optIn\":true,\"group\":0,\"people\":2}";
+        String live=demo.replace("2}","1,\"community\":true}");
+        var rows=JSON.readTree(a.send(a.post(path+"/comparison",demo),200).body()).get("categories");
+        assertEquals(9,rows.size());
+        assertTrue(rows.get(0).get("medianShare").asDouble()>0);
+        var month=java.time.YearMonth.parse(a.get(path+"/trends").get("history").get("months").get(5).get("period").asString());
+        String consent=JSON.writeValueAsString(Map.of("month",month.toString(),"group",0,"join",true));
+        b.send(b.post(path+"/community",consent),404);
+        a.send(a.post(path+"/community",consent),400);
+        entry(a,Map.of("kind","INCOME","category","Salary","amount",10000,"postedOn",month.atDay(1).toString(),"accountId",a.cash),201);
+        entry(a,Map.of("kind","EXPENSE","category","Food","amount",3500,"postedOn",month.atDay(1).toString(),"accountId",a.cash),201);
+        a.send(a.post(path+"/community",consent),200);
+        a.send(a.post(path+"/community",consent),409);
+        assertEquals(0,a.get(path+"/trends").get("contributed").asInt());
+        var food=JSON.readTree(a.send(a.post(path+"/comparison",demo),200).body()).get("categories").get(0);
+        assertEquals(1750,food.get("mine").asDouble());
+        assertEquals(35,food.get("mineShare").asDouble());
+        assertTrue(JSON.readTree(a.send(a.post(path+"/comparison",live),200).body()).get("suppressed").asBoolean());
+        a.send(a.post(path+"/community",consent.replace("true","false")),200);
+        assertEquals(-1,a.get(path+"/trends").get("contributed").asInt());
         db.sql("UPDATE membership SET role='VIEWER' WHERE user_id=?").param(UUID.fromString(a.user)).update();
         a.send(a.post(rec,JSON.writeValueAsString(bill)),403);
     }

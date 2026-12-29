@@ -62,7 +62,7 @@ class AccountApi {
     }
     // Fixed, child-first allowlist. No table or column name is taken from a request.
     private static final List<String> DATA=List.of("recurring_resolution","recurring_item","import_marker","label_rule",
-        "trend_review","savings_plan","investment_example","monthly_budget","custom_label","posting","ledger_entry","account");
+        "community_sample","trend_review","savings_plan","investment_example","monthly_budget","custom_label","posting","ledger_entry","account");
     @PostMapping("/account/export")
     @Transactional(isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> export(Principal p,@Valid @RequestBody Verify input){

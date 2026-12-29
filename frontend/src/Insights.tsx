@@ -64,6 +64,9 @@ type Peer = {
     mine: number | null;
     average: number;
     median: number;
+    mineShare: number | null;
+    averageShare: number;
+    medianShare: number;
   }[];
 };
 type Bill = {
@@ -90,7 +93,12 @@ type Candidate = {
   selected: boolean;
   remember: boolean;
 };
-type State = { history: Trends; groups: string[] };
+type State = {
+  history: Trends;
+  groups: string[];
+  sizes: number[];
+  contributed: number;
+};
 type Props = {
   data: Overview;
   changed: (month?: string) => void;
@@ -807,27 +815,164 @@ function TrendsPanel({
   );
 }
 
+function BenchTable({ peer }: { peer: Peer }) {
+  const [share, toggle] = useState(false);
+  const unit = (v: number | null) =>
+    v == null
+      ? "—"
+      : share
+        ? v.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + "%"
+        : cash(v);
+  const rows = peer.categories.map((c) => {
+    const mine = share ? c.mineShare : c.mine,
+      med = share ? c.medianShare : c.median,
+      avg = share ? c.averageShare : c.average;
+    const gap = mine == null ? null : Math.round((mine - med) * 100) / 100;
+    const diff =
+      gap === null || (!share && med <= 0)
+        ? null
+        : share
+          ? gap
+          : (100 * gap) / med;
+    return { name: c.category, mine, med, avg, gap, diff };
+  });
+  const largest = rows
+    .filter((c) => c.name !== "Total" && c.gap)
+    .sort((a, b) => Math.abs(b.gap!) - Math.abs(a.gap!))[0];
+  return (
+    <>
+      <div className="compareButtons">
+        {["₹ per person", "% of income"].map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={share === !!i}
+            onClick={() => toggle(!!i)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {rows[0].mine == null ? (
+        <p>
+          {share
+            ? "Add income for this month to see your percentages."
+            : "No entries for this month. You can still explore the group figures."}
+        </p>
+      ) : largest ? (
+        <p className="compareStory">
+          <strong>{largest.name}</strong> has your largest gap. Your spending
+          was{" "}
+          {share
+            ? Math.abs(largest.gap!) + " percentage points"
+            : cash(Math.abs(largest.gap!)) + " per person"}{" "}
+          {largest.gap! > 0 ? "above" : "below"} the median. Your needs may
+          differ from this group’s.
+        </p>
+      ) : null}
+      <div
+        className="peerScroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Spending comparison results"
+      >
+        <table>
+          <thead>
+            <tr>
+              {[
+                "Category",
+                "Yours",
+                "Median",
+                "Average",
+                share ? "Gap (points)" : "vs median",
+              ].map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => (
+              <tr key={c.name}>
+                <th scope="row">{c.name}</th>
+                <td data-label="Yours">{unit(c.mine)}</td>
+                <td data-label="Median">{unit(c.med)}</td>
+                <td data-label="Average">{unit(c.avg)}</td>
+                <td data-label={share ? "Gap (points)" : "vs median"}>
+                  {c.diff == null
+                    ? "—"
+                    : (c.diff > 0 ? "+" : "") +
+                      Number(c.diff.toFixed(2)) +
+                      (share ? "" : "%")}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Each profile counts once per month, including zero spending. Refunds
+        reduce spending. Custom labels outside these categories go into Other. A
+        dash means there’s no data or no valid denominator.
+      </p>
+    </>
+  );
+}
 function Compare({
+  state,
+  data,
+  onJoin,
   groups,
   months,
   path,
   report,
   tell,
-}: Pick<Panel, "path" | "report" | "tell"> & {
+}: Pick<Panel, "path" | "report" | "tell" | "data"> & {
+  state: State;
+  onJoin: (i: number) => void;
   groups: string[];
   months: Month[];
 }) {
   const [group, choose] = useState(0),
-    [examples, setExamples] = useState(false),
+    [mode, setMode] = useState(0),
+    [people, setPeople] = useState(1),
+    [consent, agree] = useState(false),
     [peer, show] = useState<Peer>(),
     [busy, wait] = useState(false);
+  const real = mode === 2,
+    month = months[5].period;
+  function clear() {
+    show(undefined);
+    agree(false);
+    tell("");
+  }
+  async function participate(join: boolean) {
+    wait(true);
+    clear();
+    try {
+      await submit(path + "/community", { group, month, join });
+      onJoin(join ? group : -1);
+      tell(
+        join
+          ? "Contribution saved for this month only."
+          : "Contribution removed.",
+      );
+    } catch (e) {
+      report(e);
+    } finally {
+      wait(false);
+    }
+  }
   async function load() {
     wait(true);
     tell("");
     show(undefined);
     try {
       show(
-        (await submit(path + "/comparison", { group, optIn: true })) as Peer,
+        (await submit(path + "/comparison", {
+          group,
+          optIn: true,
+          people,
+          community: real,
+        })) as Peer,
       );
     } catch (e) {
       report(e);
@@ -851,15 +996,26 @@ function Compare({
   return (
     <section className="card ixPanel">
       <h2>Category comparison</h2>
-      <div className="switch compareModes">
-        <button aria-pressed={!examples} onClick={() => setExamples(false)}>
-          My spending
-        </button>
-        <button aria-pressed={examples} onClick={() => setExamples(true)}>
-          Example groups
-        </button>
+      <div className="compareButtons">
+        {["My spending", "Example groups", "Community"].map((label, i) => (
+          <button
+            key={i}
+            disabled={busy}
+            aria-pressed={i === mode}
+            onClick={() => {
+              setMode(i);
+              clear();
+              if (i === 2 && state.sizes[group] > 1) {
+                choose(0);
+                setPeople(1);
+              }
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      {!examples ? (
+      {mode === 0 ? (
         <>
           <p>
             Compare spending after refunds across two completed months in this
@@ -930,24 +1086,46 @@ function Compare({
       ) : (
         <>
           <p>
-            These simulated examples illustrate age and income ranges. They
-            don’t represent survey results or other users’ spending.
+            {real
+              ? "See a snapshot from at least 30 consenting accounts. Viewing results shares nothing."
+              : "Explore simulated monthly budgets. These examples are fictional."}{" "}
+            Choose the closest profile for {periodName(month)}. Income includes
+            pocket money and is shown per person.
           </p>
-          <div className="ixCompare">
+          <div className="peerForm">
             <label>
-              Group · age and monthly income
+              Group · age, living situation and income
               <select
                 value={group}
                 disabled={busy}
                 onChange={(e) => {
-                  choose(Number(e.target.value));
-                  show(undefined);
+                  const i = +e.target.value;
+                  choose(i);
+                  setPeople(state.sizes[i]);
+                  clear();
                 }}
               >
-                {groups.map((s, i) => (
-                  <option value={i} key={s}>
-                    {s}
-                  </option>
+                {groups.map((s, i) =>
+                  real && state.sizes[i] > 1 ? null : (
+                    <option key={s} value={i}>
+                      {s}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label>
+              People in your budget
+              <select
+                value={people}
+                disabled={busy}
+                onChange={(e) => {
+                  setPeople(+e.target.value);
+                  clear();
+                }}
+              >
+                {Array.from({ length: 30 }, (_, i) => (
+                  <option key={i}>{i + 1}</option>
                 ))}
               </select>
             </label>
@@ -955,38 +1133,76 @@ function Compare({
               Compare spending
             </button>
           </div>
+          <p>
+            {groups[group]} · {state.sizes[group]}{" "}
+            {state.sizes[group] === 1 ? "person" : "people"} in each profile
+          </p>
           {peer &&
             (peer.suppressed ? (
               <div className="ixEmpty">
-                Example unavailable. Fewer than 30 simulated profiles. Your
-                personal trends remain available.
+                {real
+                  ? "Community results are still private. At least 30 participants are needed. Try Example groups in the meantime."
+                  : "Example unavailable. Fewer than 30 simulated profiles."}
               </div>
             ) : (
               <>
                 <b>
-                  {periodName(peer.month)} · {peer.count} simulated profiles
+                  {periodName(peer.month)} ·{" "}
+                  {real
+                    ? "Community snapshot"
+                    : peer.count + " simulated profiles"}
                 </b>
-                <p>
-                  Each member counts once per category, including ₹0. A dash
-                  means there is no personal history. Only the standard
-                  categories are shown.
-                </p>
-                <div className="ixPeer">
-                  <span>Category</span>
-                  <span>Yours</span>
-                  <span>Median</span>
-                  <span>Mean</span>
-                </div>
-                {peer.categories.map((c) => (
-                  <div className="ixPeer" key={c.category}>
-                    <b>{c.category}</b>
-                    <span>{cash(c.mine)}</span>
-                    <span>{cash(c.median)}</span>
-                    <span>{cash(c.average)}</span>
-                  </div>
-                ))}
+                <BenchTable peer={peer} />
               </>
             ))}
+          {real && (
+            <div className="contribute">
+              <h3>Optional contribution</h3>
+              <p>
+                Only personal, one-person budgets can contribute. Budget Buddy
+                stores the profile and monthly category totals linked to your
+                account, rounded to ₹100 and whole income percentages, capped at
+                ±₹2 lakh and ±200%. Other people see only group averages and
+                medians. Removing your entry leaves already published snapshots
+                unchanged.
+              </p>
+              {state.contributed >= 0 ? (
+                <>
+                  <p>
+                    Contributed for {periodName(month)} ·{" "}
+                    {groups[state.contributed]}
+                  </p>
+                  <button
+                    className="ghost"
+                    disabled={busy}
+                    onClick={() => participate(false)}
+                  >
+                    Withdraw contribution
+                  </button>
+                </>
+              ) : !data.workspace.household && people === 1 ? (
+                <>
+                  <label className="peerConsent">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      disabled={busy}
+                      onChange={(e) => agree(e.target.checked)}
+                    />
+                    This profile fits my individual budget. I agree to
+                    contribute the rounded summary for {periodName(month)} only.
+                  </label>
+                  <button
+                    className="primary"
+                    disabled={busy || !consent}
+                    onClick={() => participate(true)}
+                  >
+                    Contribute this month
+                  </button>
+                </>
+              ) : null}
+            </div>
+          )}
         </>
       )}
     </section>
@@ -1187,6 +1403,8 @@ export default function Insights({ data, changed, expired }: Props) {
       {tab === 3 && state && (
         <Compare
           {...props}
+          state={state}
+          onJoin={(i) => load({ ...state, contributed: i })}
           groups={state.groups}
           months={state.history.months}
         />

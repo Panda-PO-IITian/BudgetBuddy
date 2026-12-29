@@ -64,19 +64,56 @@ export async function request<T>(
   path: string,
   opts: RequestInit = {},
 ): Promise<T> {
+  // Only safe reads are retried. Never replay credentials or mutations.
+  const method = opts.method ?? "GET";
+  const boot = method === "GET" && (path === "/session" || path === "/csrf");
+  const until = Date.now() + (boot ? 180000 : 30000);
   let response: Response;
-  try {
-    response = await fetch("/api/v1" + path, {
-      credentials: "same-origin",
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-      ...opts,
-    });
-  } catch {
-    throw new ApiError(
-      0,
-      "Could not reach your workspace. Check the connection and retry.",
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const timeout = AbortSignal.timeout(
+        Math.max(1, Math.min(30000, until - Date.now())),
+      );
+      response = await fetch("/api/v1" + path, {
+        credentials: "same-origin",
+        cache: "no-store",
+        ...opts,
+        signal: opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout,
+      });
+      if (
+        !boot ||
+        (![502, 503, 504].includes(response.status) &&
+          !(
+            response.ok &&
+            !response.headers.get("content-type")?.includes("application/json")
+          ))
+      )
+        break;
+      await response.body?.cancel();
+    } catch (e) {
+      if (opts.signal?.aborted) throw e;
+      if (!boot)
+        throw new ApiError(
+          0,
+          method === "GET"
+            ? "Could not load your workspace. Check your connection and retry."
+            : "The server didn’t confirm this request. Check your workspace before trying again.",
+        );
+    }
+    if (!navigator.onLine)
+      throw new ApiError(
+        0,
+        "You’re offline. Reconnect to open your workspace.",
+      );
+    if (Date.now() >= until || attempt >= 20)
+      throw new ApiError(
+        503,
+        "The server is taking longer than usual. Please retry the connection.",
+      );
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.min(8000, 1500 * (attempt + 1))),
     );
+    opts.signal?.throwIfAborted();
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -90,7 +127,8 @@ export async function request<T>(
     throw new ApiError(502, "Expected a workspace response.");
   return (text ? JSON.parse(text) : undefined) as T;
 }
-export const session = () => request<Session>("/session");
+export const session = (signal?: AbortSignal) =>
+  request<Session>("/session", { signal });
 export const overview = (id: string, month: string) =>
   request<Overview>(
     "/workspaces/" +

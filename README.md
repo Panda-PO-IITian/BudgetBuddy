@@ -6,7 +6,7 @@
 
 ![Budget Buddy sample dashboard showing savings, category totals and a motorcycle goal](docs/media/dashboard.webp)
 
-The public demo opens a fictional household budget and resets on reload. Open the [full application](https://budgetbuddy-india.vercel.app/) for persistent accounts, shared household ledgers, imports, reports and the bilingual assistant. The first sign-in after inactivity may take longer while the free server starts. Use fictional financial details and unique test passwords.
+The public demo opens a fictional household budget and resets on reload. Open the [full application](https://budgetbuddy-india.vercel.app/) for persistent accounts, shared household ledgers, imports, reports and Ask Buddy. The first sign-in after inactivity may take longer while the free server starts. Use fictional financial details and unique test passwords.
 
 | Personal workspace | Sample dashboard |
 | --- | --- |
@@ -38,9 +38,9 @@ Use the menu icon to hide or show the sidebar. The desktop preference is saved i
 
 ## Ask Buddy
 
-Choose **English** or **हिंदी** inside Ask Buddy. This preference applies to the assistant and is saved on this browser. The demo includes three guided questions in both languages.
+Ask Buddy now uses English throughout the app and the public demo.
 
-Sign in and open **Ask Buddy**. Start with “FD ₹1 lakh at 7% for 1 year” or “एफडी ₹१ लाख पर ७% से १ साल”. Both give an illustrative ₹1,07,185.90. Switch languages to review the same answer, then open the prefilled investment calculator to change the assumptions.
+Sign in and ask “FD ₹1 lakh at 7% for 1 year”. Open the prefilled investment calculator to change the assumptions.
 
 The assistant reads the signed-in workspace. It can explain monthly spending, category totals, budgets, savings goals, spending forecasts and FD or SIP examples. It has no write tools. It works locally without an API key. The [Ask Buddy walkthrough](docs/Phase-6.md) covers the bike example, supported questions, privacy, the optional local model and testing.
 
@@ -48,7 +48,13 @@ The assistant reads the signed-in workspace. It can explain monthly spending, ca
 
 Sign in, open **Insights → Import** and download **Sample CSV**. Choose **Bank**, preview the file and check the nine selected transactions. One repeated grocery purchase is blocked. Confirm the import, then try the same file again. No additional transactions should be selected.
 
-Open **Trends** for monthly changes and spending estimates, **Recurring** for monthly or annual reminders, **Compare** for spending across two completed months or optional simulated age groups and **Reports** for PDF and Excel downloads. The [Phase 5 walkthrough](docs/Phase-5.md) explains the sample totals, file format, duplicate rules and how to assess forecast error.
+Open **Trends** for monthly changes and spending estimates, **Recurring** for reminders and **Reports** for PDF and Excel downloads.
+
+### Compare and plan
+
+**Insights → Compare** opens with your own monthly totals. Try **Example groups** for simulated student, worker, family and retiree budgets. **Community** only publishes a group snapshot when at least 30 distinct accounts contribute to the same completed month and profile. Reading a result never opts you in. [How the comparisons work](docs/Phase-5.md#compare-and-export).
+
+**Money planner** tests a purchase against Cash and Bank, emergency cover, saved goals and upcoming bills. Compare cash, saving with or without growth, full EMI and partial financing. Combine changes to income, costs, returns, medical expenses and annual SIP increases. These temporary scenarios reset on leaving. In **Savings goals**, calculate a reserve from 3, 6, 9 or 12 months of essentials and save it with your plan.
 
 ## Investment planning
 
@@ -123,6 +129,6 @@ The application uses React, TypeScript, Vite, Tailwind utilities, CSS, Java 21, 
 
 ## Limits
 
-Private workspaces support Cash and Bank in INR. Imports require confirmation. Scheduled entries require a manual action. Reminders are inside the app. Comparisons use only fictional groups, and the spending estimate uses past entries. Keep test statements and private exports outside the project. There is no bank sync, email delivery or mailbox verification. Share invitation codes privately and store recovery links securely. The sample dashboard keeps its three fictional guided examples. The full assistant is in the signed-in workspace.
+Private workspaces support Cash and Bank in INR. Imports require confirmation. Scheduled entries require a manual action. Reminders are inside the app. Spending estimates use past entries. Community profiles are self-reported and can include test data. Keep test statements and private exports outside the project. There is no bank sync, email delivery or mailbox verification. Share invitation codes privately and store recovery links securely. The sample dashboard keeps its three fictional guided examples. The full assistant is in the signed-in workspace.
 
 Sessions and sign-in limits are local to one Java process. Restarting the server signs users out. Use a reviewed HTTPS setup, persistent abuse controls, verified mailbox recovery, stronger operational controls and a tested backup process before handling personal data.

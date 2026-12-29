@@ -36,9 +36,7 @@ test("demo opens without sign-up, planner works and Exit returns to sign-in", as
   expect((await plot.boundingBox())!.width).toBeGreaterThan(350);
   await capture(page, "sample");
   await button(page, "Ask Buddy").click();
-  await button(page, "हिंदी").click();
-  await expect(page.getByText("मैंने कितनी बचत की?")).toBeVisible();
-  await button(page, "English").click();
+  await expect(page.getByText("हिंदी")).toHaveCount(0);
   await button(page, "Close").click();
   await button(page, "Savings goals").click();
   await expect(page.getByText("₹7,750", { exact: true }).first()).toBeVisible();
@@ -558,6 +556,15 @@ test("statement to trends, recurring bills, private comparisons and exports", as
   await page.setViewportSize({ width: 390, height: 844 });
   await checkWidth(page);
   await capture(page, "peer");
+  await click("% of income");
+  await expect(page.getByText("Gap (points)")).toBeVisible();
+  await click("Community");
+  await click("Compare spending");
+  await expect(
+    page.getByText(/Community results are still private/),
+  ).toBeVisible();
+  await expect(button(page, "Contribute this month")).toBeDisabled();
+  await checkWidth(page);
   await click("Trends");
   await checkWidth(page);
   await capture(page, "trendphone");
@@ -581,10 +588,27 @@ test("statement to trends, recurring bills, private comparisons and exports", as
     .getByRole("combobox", { name: "Report period" })
     .selectOption("year");
   await exportReport("Excel", "xlsx");
+  await click("Open menu");
+  await click("Money planner");
+  await fill("Monthly income (₹)", "30000");
+  await fill("Monthly spending (₹)", "12000");
+  await fill("Monthly essentials within spending (₹)", "10000");
+  await click("6 months · ₹60,000");
+  await click("+ Add irregular expense");
+  await fill("Amount due (₹)", "12000");
+  await expect(
+    page.getByText("₹1,000 per month", { exact: true }),
+  ).toBeVisible();
+  await click("Miss 3 paychecks");
+  await expect(page.getByLabel("Months without income")).toHaveValue("3");
+  await click("Reset scenario");
+  await expect(page.getByLabel("Months without income")).toHaveValue("0");
+  await checkWidth(page);
+  await capture(page, "mtphone");
   expect(errors).toEqual([]);
 });
 
-test("Ask Buddy keeps English and Hindi amounts aligned and opens the calculator", async ({
+test("Ask Buddy answers in English and opens the calculator", async ({
   page,
 }) => {
   test.setTimeout(170000);
@@ -619,16 +643,11 @@ test("Ask Buddy keeps English and Hindi amounts aligned and opens the calculator
   await expect(amount).toHaveText(/₹1,07,/);
   const en = await amount.innerText();
   await capture(page, "buddy-fd");
-  await click("हिंदी");
-  await expect(amount).toHaveText(en);
-  await fill("आपका सवाल", "एफडी ₹१ लाख पर ७% से १ साल");
-  await click("पूछें");
-  await expect(page.getByText("एफडी की अनुमानित परिपक्वता राशि")).toBeVisible();
-  await expect(amount).toHaveText(en);
+  await expect(page.getByText("हिंदी")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await checkWidth(page);
-  await capture(page, "buddy-hi");
-  await click("कैलकुलेटर खोलें");
+  await capture(page, "buddy-mobile");
+  await click("Open calculator");
   await expect(page.getByLabel("Deposit (₹)", { exact: true })).toHaveValue(
     "100000.00",
   );
@@ -638,10 +657,6 @@ test("Ask Buddy keeps English and Hindi amounts aligned and opens the calculator
   await expect(page.getByText(en, { exact: true }).first()).toBeVisible();
   await page.setViewportSize({ width: 1380, height: 900 });
   await click("Ask Buddy");
-  await fill("आपका सवाल", "खाने पर कितना खर्च हुआ?");
-  await click("पूछें");
-  await expect(page.getByText("आय या खर्च दर्ज नहीं है।")).toBeVisible();
-  await click("English");
   await fill("Your question", "Show spending in 01/02");
   await click("Ask");
   await expect(page.getByText(/Which single month/)).toBeVisible();

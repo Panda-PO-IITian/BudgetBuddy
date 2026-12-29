@@ -1,3 +1,4 @@
+import { ReservePicker } from "./MoneyTools";
 import { confirmAction } from "./confirm";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -73,7 +74,7 @@ type History = {
     events: { id: string; label: string; day: string; delta: number }[];
   }[];
 };
-type Result = {
+export type Result = {
   plan: Plan;
   history: History;
   projections: Projection[];
@@ -944,6 +945,9 @@ export default function Planner({
           commitments outside recorded spending. Opening amounts are earmarks
           within existing balances. Update them as you save.
         </p>
+        {!readOnly && !busy && (
+          <ReservePicker useAmount={(reserve) => patch({ reserve })} />
+        )}
         <fieldset disabled={readOnly || busy} className="goalFields">
           <Field
             label="Emergency fund (₹)"

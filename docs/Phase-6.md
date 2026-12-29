@@ -4,23 +4,21 @@
 
 1. Start the app, sign in with a fictional account and open **Ask Buddy** in the private workspace. The sample dashboard is separate.
 2. Choose **Fixed deposit**. You can edit the example before sending it. Ask about a ₹1 lakh FD at 7% for one year. With quarterly compounding and no tax, the illustrative value is ₹1,07,185.90. The ₹7,185.90 gain is based on the supplied rate.
-3. Switch to **हिंदी**. The same values remain on the page. Try “एफडी ₹१ लाख पर ७% से १ साल”. Choose **कैलकुलेटर खोलें** to open Investments with those values. Change the term and compare the result. Opening a scenario leaves the ledger untouched.
+3. Choose **Open calculator** to adjust the assumptions. Opening a scenario leaves the ledger untouched.
 4. Return to Ask Buddy. Try an expense question before entering data. An empty month is labelled as missing history. Import the [fictional statement](Phase-5.md), then ask about November 2026. Net spending should be ₹8,800 and savings ₹31,200 if those are the only entries.
 5. Try “Delete my expenses”. The assistant refuses to modify the ledger. Sign out on shared devices.
 
 ## Questions to try
 
-| English | Hindi or Hinglish |
-| --- | --- |
-| How much did I spend on food last month? | पिछले महीने खाने पर कितना खर्च हुआ? |
-| Show my savings for 2026-11 | २०२६-११ में कितनी बचत हुई? |
-| How much of my food budget is left? | Mera Food budget kitna bacha? |
-| Estimate my spending this month | इस महीने के खर्च का अनुमान बताएं |
-| Can I buy Bike in 12 months at 0%? | क्या मैं Bike १२ महीने में ०% पर खरीद सकता हूँ? |
-| What if I save ₹8,000 monthly for Bike? | अगर मैं Bike के लिए हर महीने ₹८,००० बचाऊँ? |
-| SIP ₹5,000 at 8% for 3 years | एसआईपी ₹५,००० प्रति माह ८% से ३ साल |
+- How much did I spend on food last month?
+- Show my savings for 2026-11
+- How much of my food budget is left?
+- Estimate my spending this month
+- Can I buy Bike in 12 months at 0%?
+- What if I save ₹8,000 monthly for Bike?
+- SIP ₹5,000 at 8% for 3 years
 
-English and Hindi use the same facts. Typing Devanagari selects Hindi automatically until you explicitly select a language. Hinglish recognition covers common phrases. Keep custom category and goal names as saved. The interface supports one current question, with follow-up buttons for ambiguous goals. It does not retain a conversation across pages.
+Answers are displayed in English.
 
 ### Your faculty's motorcycle example
 

@@ -112,10 +112,11 @@ All routes below are relative to `/api/v1/workspaces/{workspaceId}`. The server 
 | POST /imports/preview and /imports/confirm | Parse a bounded multipart file against one account. Confirmation recomputes candidates and posts accepted entries in one transaction. |
 | GET and POST /recurring, POST /recurring/{id} | List, schedule or resolve items. Recording a payment uses the same ledger path as manual entry. |
 | GET /trends and POST /trends/review | Compute history from ledger_history and store an expected change by category, workspace and month. |
-| POST /comparison | Require explicit opt-in and a fixed fictional group. Return an empty result for small groups. |
+| POST /comparison | Compare the last completed month with a simulated group or a released community snapshot. |
+| POST /community | Add or withdraw this month’s optional contribution from a personal workspace. |
 | GET /reports | Derive a monthly or calendar-year report. Render PDF with PDFBox and local Inter fonts, or XLSX with Apache POI. |
 
-V6 adds import_marker for source references and matching details, label_rule for remembered categories, recurring_item for schedules, recurring_resolution for occurrence decisions and trend_review for expected changes. Posting an import stores its normalized description, optional reference, date and signed amount alongside the linked entry. The application does not persist a copy of the uploaded file. Reports are generated on request. No user enters a comparison dataset.
+V6 adds import_marker for source references and matching details, label_rule for remembered categories, recurring_item for schedules, recurring_resolution for occurrence decisions and trend_review for expected changes. Posting an import stores its normalized description, optional reference, date and signed amount alongside the linked entry. The application does not persist a copy of the uploaded file. Reports are generated on request. V9 stores explicit monthly contributions in community_sample and frozen group statistics in community_release.
 
 The [Phase 5 walkthrough](Phase-5.md) covers the forecast, grouping rules, aggregation and the optional research script.
 
@@ -154,4 +155,4 @@ The production build generates a service worker from a fixed list of public file
 
 Flyway V8 copies older custom transaction categories into the active label list once. The active list is stored separately from ledger history. Removal requires write access and is blocked for active schedules and current category budgets. Edits can retain the label originally recorded. Import suggestions only use active labels. Built-in options stay available and Other comes last.
 
-The sidebar state and explicit Ask Buddy language choice stay in browser storage. Neither includes user or transaction details. Category comparison defaults to the current workspace’s completed months. Optional group examples use simulated figures and do not model geography.
+The sidebar preference stays in browser storage. Ask Buddy shows English answers. Personal month comparisons are the default. See the [comparison data model](Phase-5.md#compare-and-export) for participation and release rules.

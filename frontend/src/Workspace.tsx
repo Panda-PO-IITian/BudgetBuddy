@@ -1,3 +1,5 @@
+import { ConnectedTools } from "./MoneyTools";
+import { Calculator } from "lucide-react";
 import { useNavigation } from "./Navigation";
 import { confirmAction } from "./confirm";
 import { useState, useEffect } from "react";
@@ -47,6 +49,7 @@ const pages = [
   "Insights",
   "Ask Buddy",
   "Settings",
+  "Money planner",
 ];
 const icons = [
   LayoutDashboard,
@@ -58,6 +61,7 @@ const icons = [
   ChartColumn,
   MessagesSquare,
   Settings2,
+  Calculator,
 ];
 type Props = {
   user: Session;
@@ -258,7 +262,8 @@ function SpaceView({
           <div className="overline">Workspace</div>
         )}
         <nav>
-          {pages.map((p, i) => {
+          {[0, 1, 2, 3, 4, 9, 5, 6, 7, 8].map((i) => {
+            const p = pages[i];
             const Icon = icons[i];
             return (
               <button
@@ -268,11 +273,6 @@ function SpaceView({
               >
                 <Icon />
                 {p}
-                {p === "Ask Buddy" && (
-                  <span className="languageBadge" aria-hidden="true">
-                    EN · हिंदी
-                  </span>
-                )}
               </button>
             );
           })}
@@ -462,6 +462,7 @@ function SpaceView({
                 <Budgets data={data} open={open} />
               </div>
             )}
+            {page === 9 && <ConnectedTools data={data} expired={reload} />}{" "}
             {page === 8 && (
               <Settings
                 user={user}

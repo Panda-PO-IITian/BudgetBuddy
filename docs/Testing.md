@@ -93,7 +93,7 @@ All 51 checks passed locally. The run included eight frontend tests, 36 Java tes
 
 - BuddyTest checks three language styles, paraphrase matching, unclear dates, units, invalid inputs, redaction, consent, network failure and untrusted model content. A temporary HTTP server on loopback tests the actual request and response adapter. It supplies controlled responses. No live language model or hosted API was used.
 - WorkspaceTest checks CSRF, workspace isolation, viewer access, missing data, identical bilingual answers, multiple goals, priority, the ₹584 shortfall and the ₹7,693 alternative. It confirms no ledger or plan changes and checks a transaction note containing misleading instructions.
-- The Chromium journey switches languages, submits Hindi numerals, checks the 390-pixel layout, compares the displayed FD value with the investment calculator, verifies an ambiguous date prompt and confirms a write request left the ledger empty.
+- The Chromium journey checks the English-only interface and calculator handoff.
 
 Windows and Docker Desktop launchers require separate verification.
 
@@ -117,3 +117,7 @@ The local release run passed 8 frontend tests, 39 Java tests with the PostgreSQL
 ## Workspace refinements
 
 Local checks passed for 8 frontend tests, 40 Java tests with a disposable PostgreSQL database, and 11 Chromium scenarios. Coverage includes eight-character signup and recovery, custom label order and removal, workspace isolation, keeping historical income, both sidebar sizes, language switching, optional simulated examples, and in-app confirmations. The local accessibility run scanned 17 states, including the confirmation dialog and both comparison views. Automated checks do not replace screen reader and real device testing.
+
+## Purchase planning and monthly comparison
+
+The calculation suite covers earmarked balances, loan interest and zero-rate EMIs, a missed-pay scenario, irregular bills and annual contribution increases. PostgreSQL checks cover separate workspaces, voluntary contribution and withdrawal, per-person spending, percentage of income and an immutable release tested with 29, 30 and 31 accounts. Browser journeys cover the English assistant, recovery after a simulated 503, phone-sized comparisons, opt-in controls and a medical or income shock in Money planner.

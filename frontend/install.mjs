@@ -33,6 +33,10 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(request.method!=='GET'||url.origin!==self.location.origin||url.search||!publicFiles.includes(url.pathname))return;
+ if(request.mode==='navigate'&&url.pathname==='/'){
+   event.respondWith(fetch(request).then(r=>r.ok?r:Promise.reject()).catch(()=>caches.open(nameKey).then(c=>c.match('/'))));
+   return;
+ }
  event.respondWith(caches.open(nameKey).then(cache=>cache.match(url.pathname)).then(hit=>hit||fetch(request)));
 });
 `,

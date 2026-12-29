@@ -285,7 +285,7 @@ function Auth({ reload, failure }: { reload: () => void; failure: string }) {
             )}
             <button disabled={pending} className="primary" type="submit">
               {pending
-                ? "Please wait…"
+                ? "Connecting securely…"
                 : joining
                   ? "Create my account"
                   : "Sign in to Budget Buddy"}
@@ -341,7 +341,8 @@ function App() {
     const timer = setTimeout(() => {
       if (live) showSlow(true);
     }, 2000);
-    session()
+    const controller = new AbortController();
+    session(controller.signal)
       .then((s) => {
         clearTimeout(timer);
         if (live) setUser(s);
@@ -351,11 +352,12 @@ function App() {
         if (!live) return;
         if (!(e instanceof ApiError && e.status === 401))
           fail(
-            "The server is unavailable. You can still explore the sample dashboard.",
+            "Unable to connect. Please check your connection and try again. The sample dashboard is available.",
           );
         setUser(null);
       });
     return () => {
+      controller.abort();
       clearTimeout(timer);
       live = false;
     };
@@ -365,14 +367,10 @@ function App() {
       <Logo />
       <p role="status">
         {slow
-          ? "The server is taking a little longer. Your records are still private."
+          ? "The server is taking a little longer to wake up. We’ll reconnect automatically. This can take a couple of minutes."
           : "Opening Budget Buddy…"}
       </p>
-      {slow && (
-        <button className="text" onClick={reload}>
-          Retry connection
-        </button>
-      )}
+      {slow && <progress aria-label="Connecting to Budget Buddy" />}
       <button className="text" onClick={sample}>
         Explore the demo
       </button>

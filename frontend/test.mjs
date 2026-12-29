@@ -73,3 +73,60 @@ test("monthly savings change only when the withdrawn cash is spent", () => {
   month.push({ amount: 500, kind: "Expense" });
   assert.equal(totals(month).net, 14500);
 });
+
+const calc = await build({
+  entryPoints: ["src/purchase.ts"],
+  bundle: true,
+  format: "esm",
+  write: false,
+});
+const { loan, simulate } = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(calc.outputFiles[0].contents).toString("base64")
+);
+const plan = {
+  cash: 100000,
+  reserve: 5000,
+  goals: 10000,
+  monthly: 2000,
+  income: 30000,
+  spend: 18000,
+  target: 75000,
+  essentials: 10000,
+  months: 3,
+  rate: 0,
+  sip: 10000,
+  bills: [],
+};
+test("protected cash and monthly commitments count once", () => {
+  const p = simulate(plan);
+  assert.equal(p.free, 60000);
+  assert.equal(p.wait, 2);
+  assert.equal(p.cushion(60000, 10000, 12), 0);
+  assert.equal(simulate({ ...plan, reserve: 40000 }).free, 50000);
+  assert.equal(simulate({ ...plan, sip: 0 }).wait, null);
+});
+test("lost pay, annual step-ups, irregular bills and shocks", () => {
+  const q = { raise: 0, cut: 0, pause: 3, bill: 5000, step: 0, rate: 0 };
+  assert.equal(simulate(plan, q).wait, 11);
+  assert.equal(
+    simulate({
+      ...plan,
+      bills: [{ name: "Fees", cost: 12000, saved: 2000, due: 2 }],
+    }).wait,
+    3,
+  );
+  assert.equal(
+    simulate(
+      { ...plan, target: 250000, sip: 5000 },
+      { ...q, pause: 0, bill: 0, step: 100 },
+    ).wait,
+    25,
+  );
+  assert.equal(simulate(plan, { ...q, raise: 10, cut: 2000 }).first, -18000);
+});
+test("loan economics, down payment and zero rate", () => {
+  assert.equal(loan(75000, 15000, 0, 12).emi, 5000);
+  assert.equal(Math.round(loan(100000, 0, 12, 12).emi), 8885);
+  assert.equal(loan(75000, 75000, 12, 12).interest, 0);
+});

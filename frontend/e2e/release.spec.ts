@@ -100,7 +100,7 @@ test("slow startup, keyboard navigation and retry after lost save response", asy
     "**/api/v1/session",
     async (route) => {
       await new Promise((r) => setTimeout(r, 3000));
-      await route.continue();
+      await route.fulfill({ status: 503, body: "Starting up" });
     },
     { times: 1 },
   );
