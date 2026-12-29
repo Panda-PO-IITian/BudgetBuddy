@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirm";
 import { useState, useEffect, type FormEvent, type ReactNode } from "react";
 import {
   UsersRound,
@@ -59,6 +60,7 @@ function Secret({
   clear: () => void;
 }) {
   const [copied, status] = useState(false);
+  const [manual, manualCopy] = useState(false);
   return (
     <section className="card stSecret">
       <h2>
@@ -83,13 +85,16 @@ function Secret({
               await navigator.clipboard.writeText(value);
               status(true);
             } catch {
-              window.alert("Select the text and copy it manually.");
+              manualCopy(true);
             }
           }}
         >
           {copied ? <Check /> : <Copy />}
           {copied ? "Copied" : "Copy"}
         </button>
+        {manual && !copied && (
+          <span role="status">Select the text and copy it manually.</span>
+        )}
         <button className="text" onClick={clear}>
           Hide
         </button>
@@ -181,14 +186,18 @@ export default function Settings({
       {child}
     </section>
   );
-  function role(id: string, next: string, name: string) {
+  async function role(id: string, next: string, name: string) {
     if (
-      !window.confirm(
+      !(await confirmAction(
+        next === "REMOVE" ? "Remove access?" : "Change permissions?",
         (next === "REMOVE"
           ? "Remove access for " + name
           : "Change " + name + " to " + next) +
           "? Existing entries will stay in the household.",
-      )
+        next === "REMOVE" ? "Remove access" : "Change role",
+        "Cancel",
+        next === "REMOVE",
+      ))
     )
       return;
     run(async () => {
@@ -583,14 +592,23 @@ export default function Settings({
                   cannot be undone.
                 </p>
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
+                    const target = e.currentTarget;
+                    const v = Object.fromEntries(
+                      new FormData(target),
+                    ) as Record<string, string>;
                     if (
-                      window.confirm(
-                        "Permanently delete this account and all its owned workspaces?",
-                      )
+                      (await confirmAction(
+                        "Delete your account?",
+                        "Your account and every workspace you own will be permanently deleted. This cannot be undone.",
+                        "Delete account",
+                        "Cancel",
+                        true,
+                      )) &&
+                      target.isConnected
                     )
-                      form(async (v) => {
+                      run(async () => {
                         await submit("/account/delete", v);
                         if (typeof BroadcastChannel !== "undefined") {
                           const channel = new BroadcastChannel("bb-auth");
@@ -598,7 +616,7 @@ export default function Settings({
                           channel.close();
                         }
                         reload();
-                      })(e);
+                      });
                   }}
                 >
                   {password}

@@ -48,8 +48,8 @@ class Identity implements UserDetailsService {
 
     @Transactional
     public void register(String name, String email, String password) {
-        if (tooLong(password) || password.codePointCount(0,password.length()) < 12) {
-            throw new Problem(400, "Use at least 12 characters and no more than 72 UTF-8 bytes.");
+        if (tooLong(password) || password.codePointCount(0,password.length()) < 8) {
+            throw new Problem(400, "Use at least 8 characters and no more than 72 UTF-8 bytes.");
         }
         Member user;
         try {

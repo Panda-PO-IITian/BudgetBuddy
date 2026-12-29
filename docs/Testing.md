@@ -113,3 +113,7 @@ Windows launch scripts, Docker Desktop, on-device installation and screen reader
 ## Version 1.0.0 release checks
 
 The local release run passed 8 frontend tests, 39 Java tests with the PostgreSQL test database enabled (zero skipped) and 11 Chromium scenarios. The migration fixture ran against a disposable PostgreSQL 17 database. The static demo loaded at 1440 and 390 pixels, with no horizontal overflow at 390 pixels. Navigating the sample goals, investments and guided assistant made no API requests. These results cover the local full stack and the separate static build. Hosted account and session checks require a deployed API.
+
+## Workspace refinements
+
+Local checks passed for 8 frontend tests, 40 Java tests with a disposable PostgreSQL database, and 11 Chromium scenarios. Coverage includes eight-character signup and recovery, custom label order and removal, workspace isolation, keeping historical income, both sidebar sizes, language switching, optional simulated examples, and in-app confirmations. The local accessibility run scanned 17 states, including the confirmation dialog and both comparison views. Automated checks do not replace screen reader and real device testing.

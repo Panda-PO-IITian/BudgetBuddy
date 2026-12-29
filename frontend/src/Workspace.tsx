@@ -1,9 +1,10 @@
+import { useNavigation } from "./Navigation";
+import { confirmAction } from "./confirm";
 import { useState, useEffect } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
-  ChevronRight,
   Eye,
   EyeOff,
   Landmark,
@@ -104,8 +105,8 @@ function SpaceView({
   const [example, preview] = useState<Example>();
   const [data, setData] = useState<Overview>();
   const [error, fail] = useState("");
-  const [page, setPage] = useState(settings ? 8 : 0),
-    [menu, toggle] = useState(false);
+  const [page, setPage] = useState(settings ? 8 : 0);
+  const { menu, toggle, railClass, restorer, heading, close } = useNavigation();
   const [action, open] = useState<Action | null>(null),
     [hide, mask] = useState(false);
   const [rev, refresh] = useState(0),
@@ -120,48 +121,6 @@ function SpaceView({
   useEffect(() => {
     updateSite();
   }, []);
-  useEffect(() => {
-    if (!menu) return;
-    const aside = document.querySelector<HTMLElement>("#sideNav")!;
-    const trigger = document.getElementById("openNav")!;
-    const main = document.getElementById("workspace")!;
-    main.inert = true;
-    const focus = () =>
-      Array.from(
-        aside.querySelectorAll<HTMLElement>("button:not(:disabled),select"),
-      );
-    focus()[0]?.focus();
-    const keys = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        toggle(false);
-        trigger.focus();
-      }
-      if (e.key === "Tab") {
-        const list = focus(),
-          first = list[0],
-          last = list[list.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    const mq = window.matchMedia("(max-width:1040px)");
-    const resized = () => {
-      if (!mq.matches) toggle(false);
-    };
-    mq.addEventListener("change", resized);
-    document.addEventListener("keydown", keys);
-    return () => {
-      main.inert = false;
-      document.removeEventListener("keydown", keys);
-      mq.removeEventListener("change", resized);
-    };
-  }, [menu]);
   useEffect(() => {
     if (!wid) {
       fail("No workspace is available for this account.");
@@ -197,9 +156,15 @@ function SpaceView({
   }, []);
   const [dirty, setDirty] = useState(false);
   const leavePlan = () =>
-    !dirty || window.confirm("Discard unsaved changes to your savings plan?");
-  function go(tab: number) {
-    if (tab !== page && !leavePlan()) return;
+    confirmAction(
+      "Leave savings goals?",
+      "Your changes to this plan haven’t been saved. Discard them and continue?",
+      "Discard changes",
+      "Keep editing",
+      true,
+    );
+  async function go(tab: number) {
+    if (tab !== page && dirty && !(await leavePlan())) return;
     if (tab !== page) setDirty(false);
     if (tab !== 5) preview(undefined);
     setPage(tab);
@@ -211,7 +176,7 @@ function SpaceView({
     window.scrollTo(0, 0);
   }
   async function out() {
-    if (!leavePlan()) return;
+    if (dirty && !(await leavePlan())) return;
     try {
       await signout();
     } catch {
@@ -257,40 +222,29 @@ function SpaceView({
       </div>
       {menu && (
         <button
-          onClick={() => toggle(false)}
+          onClick={close}
           className="veil"
           tabIndex={-1}
           aria-label="Close menu"
         />
       )}
+      {restorer}
       <aside
         id="sideNav"
         aria-label="Workspace navigation"
-        className={menu ? "show" : ""}
+        className={railClass}
       >
-        <div className="brand">
-          <Logo />
-          BudgetBuddy
-        </div>
-        {menu && (
-          <button
-            onClick={() => {
-              toggle(false);
-              document.getElementById("openNav")?.focus();
-            }}
-          >
-            Close navigation
-          </button>
-        )}
+        {heading}
         {user.workspaces.length > 1 ? (
           <label className="chooseSpace">
             Workspace
             <select
               aria-label="Active workspace"
               value={wid}
-              onChange={(e) => {
-                if (leavePlan())
-                  switchTo(e.target.value, false).catch(() => reload());
+              onChange={async (e) => {
+                const next = e.target.value;
+                if (!dirty || (await leavePlan()))
+                  switchTo(next, false).catch(() => reload());
               }}
             >
               {user.workspaces.map((s) => (
@@ -314,21 +268,15 @@ function SpaceView({
               >
                 <Icon />
                 {p}
+                {p === "Ask Buddy" && (
+                  <span className="languageBadge" aria-hidden="true">
+                    EN · हिंदी
+                  </span>
+                )}
               </button>
             );
           })}
         </nav>
-        <div className="overline">Explore</div>
-        <button
-          className="ask"
-          onClick={() => {
-            if (leavePlan()) location.hash = "demo";
-          }}
-        >
-          <Sun />
-          Sample dashboard
-          <ChevronRight />
-        </button>
         <div className="sideEnd">
           <button onClick={out}>
             <LogOut />
@@ -558,12 +506,20 @@ function SpaceView({
             )}
             {page === 3 && (
               <div className="wide">
-                <Categories data={data} open={open} />
+                <Categories
+                  data={data}
+                  open={open}
+                  expired={reload}
+                  changed={(message) => {
+                    announce(message);
+                    refresh((r) => r + 1);
+                  }}
+                />
               </div>
             )}
           </div>
         )}
-        <footer>Portfolio demonstration · Use fictional entries only</footer>
+
         {action && data && (
           <Actions
             key={action.type}

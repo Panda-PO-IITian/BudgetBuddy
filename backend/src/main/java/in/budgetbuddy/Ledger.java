@@ -18,7 +18,7 @@ class Ledger {
                  String reversalReason,String refundable) {}
     record Overview(Space workspace, LocalDate today, String month, String income, String expenses,
                     String surplus, List<Account> accounts, List<Entry> entries,
-                    Map<String,List<String>> labels,List<Budget> budgets) {}
+                    Map<String,List<String>> labels,Map<String,List<String>> customLabels,List<Budget> budgets) {}
     record Budget(String category,String cap,int warnAt,String spent,String remaining,String state) {}
     private static final BigDecimal ZERO=new BigDecimal("0.00");
     private static final tools.jackson.databind.json.JsonMapper JSON=tools.jackson.databind.json.JsonMapper.builder().build();
@@ -78,16 +78,29 @@ class Ledger {
         } catch(DateTimeException ex) { throw new Problem(400,"Use a year and month."); }
     }
 
+    private static final Map<String,List<String>> DEFAULTS=Map.of(
+        "EXPENSE",List.of("Food","Transport","Housing","Shopping","Health","Education"),
+        "INCOME",List.of("Salary","Freelance","Pocket money"));
     List<String> labels(UUID wid,String kind) {
-        List<String> names=new ArrayList<>(kind.equals("EXPENSE")
-            ?List.of("Food","Transport","Housing","Shopping","Health","Education","Other")
-            :List.of("Salary","Freelance","Pocket money","Other"));
-        var extra=db.sql("""
-            SELECT name FROM custom_label WHERE workspace_id=? AND kind=?
-            UNION SELECT category FROM ledger_entry WHERE workspace_id=? AND kind=? ORDER BY 1
-            """).params(wid,kind,wid,kind).query(String.class).list();
-        for(String name:extra) if(!names.contains(name)) names.add(name);
+        List<String> names=new ArrayList<>(DEFAULTS.get(kind));
+        names.addAll(db.sql("SELECT name FROM custom_label WHERE workspace_id=? AND kind=? ORDER BY lower(name),name")
+            .params(wid,kind).query(String.class).list());
+        names.add("Other");
         return names;
+    }
+    @Transactional
+    public void removeLabel(UUID user,UUID wid,LedgerApi.Label r) {
+        access(user,wid,true);
+        String name=r.name().strip();
+        if(db.sql("SELECT EXISTS(SELECT 1 FROM recurring_item WHERE workspace_id=? AND kind=? AND category=? AND active)")
+            .params(wid,r.kind(),name).query(Boolean.class).single())
+            throw new Problem(409,"Stop the recurring schedule that uses this label before removing it.");
+        if(r.kind().equals("EXPENSE") && db.sql("SELECT EXISTS(SELECT 1 FROM monthly_budget WHERE workspace_id=? AND category=? AND month_start>=?)")
+            .params(wid,name,LocalDate.now(clock).withDayOfMonth(1)).query(Boolean.class).single())
+            throw new Problem(409,"Remove the current budget for this category first.");
+        if(db.sql("DELETE FROM custom_label WHERE workspace_id=? AND kind=? AND name=?")
+            .params(wid,r.kind(),name).update()!=1)
+            throw new Problem(404,"Custom label unavailable.");
     }
     String known(UUID wid,String kind,String name) {
         return labels(wid,kind).stream().filter(s->s.equalsIgnoreCase(name)).findFirst()
@@ -106,12 +119,15 @@ class Ledger {
     public void budget(UUID user,UUID wid,LedgerApi.Limit r) {
         access(user,wid,true);
         LocalDate month=period(r.month());
-        String category=r.category().isEmpty()?"":known(wid,"EXPENSE",r.category().strip());
+        String category=r.category().strip();
         if(Boolean.TRUE.equals(r.remove())) {
             db.sql("DELETE FROM monthly_budget WHERE workspace_id=? AND month_start=? AND category=?")
                 .params(wid,month,category).update();
             return;
         }
+        if(!category.isEmpty() && !db.sql("SELECT EXISTS(SELECT 1 FROM monthly_budget WHERE workspace_id=? AND month_start=? AND category=?)")
+            .params(wid,month,category).query(Boolean.class).single())
+            category=known(wid,"EXPENSE",category);
         if(r.cap()==null) throw new Problem(400,"Enter a limit.");
         db.sql("""
             INSERT INTO monthly_budget(workspace_id,month_start,category,cap,warn_at) VALUES (?,?,?,?,?)
@@ -151,9 +167,12 @@ class Ledger {
             }
         }
         BigDecimal expenses=spend.getOrDefault("",ZERO);
+        var choices=Map.of("INCOME",labels(wid,"INCOME"),"EXPENSE",labels(wid,"EXPENSE"));
+        var custom=new HashMap<String,List<String>>();
+        choices.forEach((kind,list)->custom.put(kind,list.subList(DEFAULTS.get(kind).size(),list.size()-1)));
         return new Overview(space,LocalDate.now(clock),YearMonth.from(start).toString(),income.toPlainString(),
             expenses.toPlainString(),income.subtract(expenses).toPlainString(),accounts(wid),entries,
-            Map.of("INCOME",labels(wid,"INCOME"),"EXPENSE",labels(wid,"EXPENSE")),budgets(wid,start,spend));
+            choices,custom,budgets(wid,start,spend));
     }
     private void voidEntry(UUID user,UUID wid,Entry e,String reason) {
         if(e.reversed) throw new Problem(409,"Transaction already reversed. Refresh the workspace.");
@@ -192,8 +211,8 @@ class Ledger {
             throw new Problem(400,"Invalid transaction links.");
         if(!kind.equals("ADJUSTMENT")&&(r.amount()==null||r.actualBalance()!=null||r.expectedBalance()!=null))
             throw new Problem(400,"Enter the transaction amount.");
-        if(r.replaces()!=null) {
-            Entry original=entry(wid,r.replaces());
+        Entry original=r.replaces()==null?null:entry(wid,r.replaces());
+        if(original!=null) {
             if(!kind.equals(original.kind)||kind.equals("REFUND")||kind.equals("ADJUSTMENT"))
                 throw new Problem(400,"Reverse and re-enter this type of transaction.");
             voidEntry(user,wid,original,"Replaced by an edit");
@@ -226,7 +245,7 @@ class Ledger {
             }
             default -> {
                 if(r.category()==null) throw new Problem(400,"Choose a label.");
-                category=known(wid,kind,r.category().strip());
+                category=original!=null && original.category.equals(r.category()) ? original.category : known(wid,kind,r.category().strip());
                 if(kind.equals("EXPENSE")) delta=delta.negate();
             }
         }

@@ -56,8 +56,11 @@ test("two independent logins can join, change roles and revoke household access"
     await btn(family, "Overview").click();
     await expect(btn(family, "Add transaction")).toHaveCount(0);
     await btn(page, "Refresh members").click();
-    page.on("dialog", (d) => d.accept());
     await btn(page, "Make editor").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Change role", exact: true })
+      .click();
     await expect(btn(page, "Make viewer")).toBeVisible();
     await btn(family, "Refresh balances").click();
     await expect(btn(family, "Add transaction")).toBeVisible();
@@ -73,6 +76,10 @@ test("two independent logins can join, change roles and revoke household access"
         fullPage: true,
       });
     await btn(page, "Remove").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Remove access", exact: true })
+      .click();
     await expect(page.getByText("Nitin", { exact: true })).toHaveCount(0);
     await btn(family, "Refresh balances").click();
     await expect(family.getByRole("alert")).toContainText(
@@ -203,7 +210,7 @@ test("private download, single-use recovery and verified account removal", async
   await expect(btn(page, "Create account")).toBeVisible();
   const recovery = await page.context().newPage();
   await recovery.goto(link);
-  const next = randomUUID();
+  const next = randomUUID().slice(0, 8);
   await fill(recovery, "New password", next);
   expect(recovery.url()).not.toContain("reset=");
   await btn(recovery, "Reset password").click();
@@ -218,7 +225,10 @@ test("private download, single-use recovery and verified account removal", async
   await page.getByText("Review permanent deletion").click();
   await credentials.last().fill(next);
   await fill(page, "Type DELETE to confirm", "DELETE");
-  page.once("dialog", (d) => d.accept());
   await btn(page, "Permanently delete account").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete account", exact: true })
+    .click();
   await expect(btn(page, "Create account")).toBeVisible();
 });

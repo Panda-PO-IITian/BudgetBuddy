@@ -16,6 +16,7 @@ import { Install } from "./Install";
 import Workspace from "./Workspace";
 import "./style.css";
 import "./foundation.css";
+import "./refinements.css";
 
 const recovery = location.hash.startsWith("#reset=")
   ? location.hash.slice(7)
@@ -58,13 +59,13 @@ function Reset() {
               <input
                 type="password"
                 name="password"
-                minLength={12}
+                minLength={8}
                 maxLength={72}
                 required
                 autoComplete="new-password"
               />
             </label>
-            <p>Use at least 12 characters and at most 72 UTF-8 bytes.</p>
+            <p>Use at least 8 characters and at most 72 UTF-8 bytes.</p>
             {error && (
               <p className="problem" role="alert">
                 {error}
@@ -122,12 +123,12 @@ function Auth({ reload, failure }: { reload: () => void; failure: string }) {
     if (
       joining &&
       (!displayName ||
-        [...password].length < 12 ||
+        [...password].length < 8 ||
         new TextEncoder().encode(password).length > 72 ||
         !password.trim())
     ) {
       setMessage(
-        "Enter a name and a password with at least 12 characters and no more than 72 UTF-8 bytes.",
+        "Enter a name and a password with at least 8 characters and no more than 72 UTF-8 bytes.",
       );
       return;
     }
@@ -254,11 +255,11 @@ function Auth({ reload, failure }: { reload: () => void; failure: string }) {
                   autoComplete={joining ? "new-password" : "current-password"}
                   value={password}
                   onChange={(e) => type(e.target.value)}
-                  minLength={joining ? 12 : 1}
+                  minLength={joining ? 8 : 1}
                   maxLength={72}
                   required
                   placeholder={
-                    joining ? "At least 12 characters" : "Enter your password"
+                    joining ? "At least 8 characters" : "Enter your password"
                   }
                 />
                 <button
@@ -272,8 +273,8 @@ function Auth({ reload, failure }: { reload: () => void; failure: string }) {
               </div>
               {joining && (
                 <small>
-                  Use a unique test password. This local build has no email
-                  recovery.
+                  Use a unique passphrase. Recovery links are available in
+                  Settings. For your privacy, use sample financial details.
                 </small>
               )}
             </div>

@@ -55,6 +55,10 @@ class LedgerApi {
     void label(Principal principal,@PathVariable UUID workspaceId,@Valid @RequestBody Label request) {
         ledger.label(identity.current(principal).id(),workspaceId,request);
     }
+    @PostMapping("/labels/remove")
+    void removeLabel(Principal principal,@PathVariable UUID workspaceId,@Valid @RequestBody Label request) {
+        ledger.removeLabel(identity.current(principal).id(),workspaceId,request);
+    }
     @PostMapping("/budgets")
     void budget(Principal principal,@PathVariable UUID workspaceId,@Valid @RequestBody Limit request) {
         ledger.budget(identity.current(principal).id(),workspaceId,request);

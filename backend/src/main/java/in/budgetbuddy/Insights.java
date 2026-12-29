@@ -122,11 +122,11 @@ class Insights {
     record Peer(String category,BigDecimal mine,BigDecimal average,BigDecimal median){}
     record Comparison(String month,boolean suppressed,Integer count,List<Peer> categories){}
     static final List<Group> GROUPS=List.of(
-        new Group("Individual · 18–24 · under ₹25k · North",48,3800),
-        new Group("Individual · 25–34 · ₹25k–50k · South",60,5800),
-        new Group("Household of 3 · 35–44 · ₹50k–1L · West",40,8700),
-        new Group("Household of 4 · 45–54 · ₹50k–1L · East",36,9400),
-        new Group("Individual · 55+ · under ₹25k · East",18,4700));
+        new Group("Individual · 18–24 · under ₹25k",48,3800),
+        new Group("Individual · 25–34 · ₹25k–50k",60,5800),
+        new Group("Household of 3 · 35–44 · ₹50k–1L",40,8700),
+        new Group("Household of 4 · 45–54 · ₹50k–1L",36,9400),
+        new Group("Individual · 55+ · under ₹25k",18,4700));
     static List<String> groupNames(){return GROUPS.stream().map(Group::name).toList();}
     // Only fixed fictional cohorts. No identifiers, real peer data or intersections.
     Comparison compare(UUID wid,int index){

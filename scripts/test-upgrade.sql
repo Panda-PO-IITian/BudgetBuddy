@@ -22,6 +22,7 @@ INSERT INTO posting SELECT e.workspace_id,e.id,a.id,-500.25 FROM ledger_entry e 
 \ir ../backend/src/main/resources/db/migration/V5__investment_examples.sql
 \ir ../backend/src/main/resources/db/migration/V6__insights.sql
 \ir ../backend/src/main/resources/db/migration/V7__sharing.sql
+\ir ../backend/src/main/resources/db/migration/V8__custom_labels.sql
 DO $$
 BEGIN
  IF EXISTS (SELECT FROM savings_plan) THEN

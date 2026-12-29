@@ -35,6 +35,11 @@ test("demo opens without sign-up, planner works and Exit returns to sign-in", as
   await expect(plot).toBeVisible();
   expect((await plot.boundingBox())!.width).toBeGreaterThan(350);
   await capture(page, "sample");
+  await button(page, "Ask Buddy").click();
+  await button(page, "हिंदी").click();
+  await expect(page.getByText("मैंने कितनी बचत की?")).toBeVisible();
+  await button(page, "English").click();
+  await button(page, "Close").click();
   await button(page, "Savings goals").click();
   await expect(page.getByText("₹7,750", { exact: true }).first()).toBeVisible();
   await button(page, "Exit sample").click();
@@ -47,7 +52,7 @@ test("private account persists after reload and sign-in and adapts to phone", as
   page,
 }) => {
   const email = randomUUID() + "@example.org";
-  const password = randomUUID();
+  const password = randomUUID().slice(0, 8);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -150,6 +155,32 @@ test("cash, category limits, transfers, edits, refunds and audit history", async
   await expect(page.getByText("₹25,000", { exact: true })).toBeVisible();
   await expect(page.getByText("₹5,000", { exact: true }).first()).toBeVisible();
   await click("Categories");
+  await expect(button(page, "Sample dashboard")).toHaveCount(0);
+  await click("Hide sidebar");
+  await expect(button(page, "Show sidebar")).toBeVisible();
+  await capture(page, "collapsed");
+  await click("Show sidebar");
+  await click("Add source");
+  await fill("Income source", "Bet");
+  await click("Save label");
+  await expect(button(page, "Remove Bet")).toBeVisible();
+  await capture(page, "labels");
+  await click("Add transaction");
+  await click("Income");
+  const options = await page
+    .getByRole("combobox", { name: "Source", exact: true })
+    .locator("option")
+    .allTextContents();
+  expect(options.slice(-2)).toEqual(["Bet", "Other"]);
+  await click("Close");
+  await click("Remove Bet");
+  await click("Cancel");
+  await click("Remove Bet");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
+  await expect(button(page, "Remove Bet")).toHaveCount(0);
   await click("Add category");
   await fill("Category name", "Canteen");
   await click("Save label");
@@ -235,8 +266,17 @@ test("savings goals use completed months and keep scenarios separate", async ({
   await expect(page.getByText(/Preview only/)).toBeVisible();
   await expect(page.getByText(/at least three completed/)).toBeVisible();
   await expect(button(page, "Save plan")).toBeDisabled();
-  page.once("dialog", (d) => d.accept());
+  await click("Investments");
+  await expect(
+    page.getByRole("dialog", { name: "Leave savings goals?" }),
+  ).toBeVisible();
+  await capture(page, "leave");
+  await click("Keep editing");
   await click("Discard");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Discard changes", exact: true })
+    .click();
   await expect(button(page, "Try the motorcycle example")).toBeVisible();
   const api = page.request;
   const session = await (await api.get("/api/v1/session")).json();
@@ -412,8 +452,11 @@ test("investment scenarios, liquidity, portfolios and EMI", async ({
   await click("Load");
   await expect(projected).toHaveText("₹2,41,908.55");
   await checkWidth(page);
-  page.once("dialog", (d) => d.accept());
   await click("Remove Three year plan");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete scenario", exact: true })
+    .click();
   await expect(page.getByText("Three year plan")).toHaveCount(0);
   await click("Open menu");
   await click("Overview");
@@ -472,8 +515,11 @@ test("statement to trends, recurring bills, private comparisons and exports", as
   await expect(page.getByText(/9 selected/)).toBeVisible();
   await checkWidth(page);
   await capture(page, "import");
-  page.once("dialog", (d) => d.accept());
   await click("Confirm import");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Import entries", exact: true })
+    .click();
   await expect(page.getByText(/9 entries imported/)).toBeVisible();
   await upload();
   await expect(page.getByText("Duplicate", { exact: true })).toHaveCount(10);
@@ -489,18 +535,26 @@ test("statement to trends, recurring bills, private comparisons and exports", as
   );
   await click("Create schedule");
   await expect(button(page, "Record")).toBeEnabled();
-  page.once("dialog", (d) => d.accept());
   await click("Record");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Record entry", exact: true })
+    .click();
   await expect(button(page, "Record")).toBeDisabled();
   await click("Compare");
-  await page.getByRole("checkbox").check();
+  await expect(button(page, "My spending")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await click("Example groups");
   const groups = page.getByRole("combobox", { name: /Group/ });
+  await expect(groups).not.toContainText(/North|East|South|West/);
   await groups.selectOption("4");
   await click("Compare spending");
-  await expect(page.getByText(/Comparison hidden/)).toBeVisible();
+  await expect(page.getByText(/Example unavailable/)).toBeVisible();
   await groups.selectOption("0");
   await click("Compare spending");
-  await expect(page.getByText(/48 fictional members/)).toBeVisible();
+  await expect(page.getByText(/48 simulated profiles/)).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await checkWidth(page);
   await capture(page, "peer");
@@ -584,8 +638,8 @@ test("Ask Buddy keeps English and Hindi amounts aligned and opens the calculator
   await expect(page.getByText(en, { exact: true }).first()).toBeVisible();
   await page.setViewportSize({ width: 1380, height: 900 });
   await click("Ask Buddy");
-  await fill("Your question", "खाने पर कितना खर्च हुआ?");
-  await click("Ask");
+  await fill("आपका सवाल", "खाने पर कितना खर्च हुआ?");
+  await click("पूछें");
   await expect(page.getByText("आय या खर्च दर्ज नहीं है।")).toBeVisible();
   await click("English");
   await fill("Your question", "Show spending in 01/02");

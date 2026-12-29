@@ -1,3 +1,5 @@
+import { savedLanguage, saveLanguage } from "./answerLanguage";
+import { useNavigation } from "./Navigation";
 import { Install } from "./Install";
 import { Dialog } from "./Dialog";
 import { useState, type FormEvent } from "react";
@@ -792,11 +794,18 @@ function Invest() {
   );
 }
 export default function Demo() {
+  const {
+    menu,
+    toggle: U,
+    railClass,
+    restorer,
+    heading,
+    close: closeNav,
+  } = useNavigation();
   const [p, P] = useState(0),
     [m, M] = useState(5),
     [rows, T] = useState(initial),
     [modal, O] = useState(""),
-    [menu, U] = useState(false),
     [filter, F] = useState("All"),
     [q, Q] = useState(""),
     [hide, H] = useState(false);
@@ -841,40 +850,57 @@ export default function Demo() {
         a === "Cash" ? 12000 : 25000,
       );
   }
-  const suggestions = [
-    "How much did I save?",
-    "Where did I spend the most?",
-    "Can I reach my goal in a year?",
-  ];
+  const [hi, setHi] = useState(() => savedLanguage() === "hi");
+  const suggestions = hi
+    ? [
+        "मैंने कितनी बचत की?",
+        "सबसे ज़्यादा खर्च किस पर हुआ?",
+        "क्या मैं एक साल में लक्ष्य तक पहुँच सकता हूँ?",
+      ]
+    : [
+        "How much did I save?",
+        "Where did I spend the most?",
+        "Can I reach my goal in a year?",
+      ];
   const big = Math.max(...amounts);
-  const answers = [
-    "In " +
-      today(m) +
-      ", income was " +
-      money(income) +
-      " and expenses were " +
-      money(spent) +
-      ". That leaves " +
-      money(net) +
-      ". Transfers do not affect this figure.",
-    big
-      ? cat[amounts.indexOf(big)] +
-        " was the largest spending category at " +
-        money(big) +
-        ", or " +
-        ((big * 100) / spent).toFixed(1) +
-        "% of your spending."
-      : "No expenses recorded this month.",
-    !goal
-      ? "Set a positive target in Savings goals first."
-      : "With " +
-        money(saved) +
-        " already saved, reaching " +
-        money(goal) +
-        " in 12 months takes " +
-        money(due(goal, saved, 0, 12)) +
-        " each month without interest. Open Savings goals to compare with your recent history.",
-  ];
+  const answers = hi
+    ? [
+        `इस महीने आय ${money(income)} और खर्च ${money(spent)} था। बचत ${money(net)} रही। अपने खातों के बीच पैसे भेजने से बचत नहीं बदलती।`,
+        big
+          ? `सबसे ज़्यादा खर्च ${["आवास", "खाना", "यातायात", "खरीदारी", "अन्य"][amounts.indexOf(big)]} पर हुआ। यह ${money(big)} है, यानी कुल खर्च का ${((big * 100) / spent).toFixed(1)}%।`
+          : "इस महीने कोई खर्च दर्ज नहीं है।",
+        goal
+          ? `आपने ${money(saved)} बचाए हैं। बिना ब्याज के 12 महीनों में ${money(goal)} तक पहुँचने के लिए हर महीने ${money(due(goal, saved, 0, 12))} बचाएँ।`
+          : "पहले बचत का लक्ष्य तय करें।",
+      ]
+    : [
+        "In " +
+          today(m) +
+          ", income was " +
+          money(income) +
+          " and expenses were " +
+          money(spent) +
+          ". That leaves " +
+          money(net) +
+          ". Transfers do not affect this figure.",
+        big
+          ? cat[amounts.indexOf(big)] +
+            " was the largest spending category at " +
+            money(big) +
+            ", or " +
+            ((big * 100) / spent).toFixed(1) +
+            "% of your spending."
+          : "No expenses recorded this month.",
+        !goal
+          ? "Set a positive target in Savings goals first."
+          : "With " +
+            money(saved) +
+            " already saved, reaching " +
+            money(goal) +
+            " in 12 months takes " +
+            money(due(goal, saved, 0, 12)) +
+            " each month without interest. Open Savings goals to compare with your recent history.",
+      ];
   const reset = () => {
     T(initial);
     M(5);
@@ -891,7 +917,14 @@ export default function Demo() {
   return (
     <>
       <div className="mobile">
-        <button className="icon" aria-label="Open menu" onClick={() => U(true)}>
+        <button
+          className="icon"
+          id="openNav"
+          aria-controls="sideNav"
+          aria-expanded={menu}
+          aria-label="Open menu"
+          onClick={() => U(true)}
+        >
           <Menu />
         </button>
         <div className="brand">
@@ -906,14 +939,12 @@ export default function Demo() {
         <button
           className="veil"
           aria-label="Dismiss navigation"
-          onClick={() => U(false)}
+          onClick={closeNav}
         />
       )}
-      <aside className={menu ? "show" : ""}>
-        <div className="brand">
-          <Logo />
-          BudgetBuddy
-        </div>
+      {restorer}
+      <aside id="sideNav" aria-label="Sample navigation" className={railClass}>
+        {heading}
         <div className="overline">Workspace</div>
         <nav>
           {pages.map((page, i) => {
@@ -939,8 +970,10 @@ export default function Demo() {
           }}
         >
           <Sparkles />
-          Ask Buddy
-          <ChevronRight />
+          Ask Buddy{" "}
+          <span className="languageBadge" aria-hidden="true">
+            EN · हिंदी
+          </span>
         </button>
         <div className="sideEnd">
           {import.meta.env.VITE_SHOWCASE === "true" ? (
@@ -1206,9 +1239,31 @@ export default function Demo() {
             />
           ) : modal === "Ask Buddy" ? (
             <div className="stack">
+              <div className="switch" role="group" aria-label="Answer language">
+                <button
+                  aria-pressed={!hi}
+                  onClick={() => {
+                    setHi(false);
+                    saveLanguage("en");
+                  }}
+                >
+                  English
+                </button>
+                <button
+                  aria-pressed={hi}
+                  lang="hi"
+                  onClick={() => {
+                    setHi(true);
+                    saveLanguage("hi");
+                  }}
+                >
+                  हिंदी
+                </button>
+              </div>
               <p className="note">
-                Guided preview · Answers use local calculations. No AI service
-                is connected.
+                {hi
+                  ? "उदाहरण के आँकड़ों पर आधारित जवाब। अपना सवाल लिखने के लिए साइन इन करें।"
+                  : "Answers use the sample data. Sign in to type your own question."}
               </p>
               {suggestions.map((s, i) => (
                 <button
@@ -1220,9 +1275,17 @@ export default function Demo() {
                   <ChevronRight size={16} />
                 </button>
               ))}
-              <div className="callout">{answers[ask]}</div>
+              <div
+                className="callout"
+                lang={hi ? "hi" : "en"}
+                aria-live="polite"
+              >
+                {answers[ask]}
+              </div>
               <button className="primary" onClick={() => go([1, 2, 3][ask])}>
-                Open {pages[[1, 2, 3][ask]].toLowerCase()}{" "}
+                {hi
+                  ? ["लेन-देन देखें", "बजट देखें", "बचत के लक्ष्य देखें"][ask]
+                  : "Open " + pages[[1, 2, 3][ask]].toLowerCase()}{" "}
                 <ArrowRight size={16} />
               </button>
             </div>

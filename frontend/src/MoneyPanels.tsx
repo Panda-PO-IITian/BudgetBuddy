@@ -1,3 +1,5 @@
+import { confirmAction } from "./confirm";
+import { submit, ApiError } from "./api";
 import { useState } from "react";
 import {
   Search,
@@ -12,6 +14,7 @@ import {
   AlertCircle,
   Wallet,
   Tag,
+  X,
 } from "lucide-react";
 import { type Entry, type Overview, type Budget } from "./api";
 import { type Action } from "./Actions";
@@ -127,39 +130,97 @@ export function Budgets({ data, open }: Props) {
     </div>
   );
 }
-export function Categories({ data, open }: Props) {
+export function Categories({
+  data,
+  open,
+  changed,
+  expired,
+}: Props & { changed: (message: string) => void; expired: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState("");
+  async function remove(kind: "INCOME" | "EXPENSE", name: string) {
+    const noun = kind === "INCOME" ? "income source" : "expense category";
+    if (
+      busy ||
+      !(await confirmAction(
+        "Remove " + noun + "?",
+        "“" +
+          name +
+          "” will disappear from new transactions in this workspace. Past entries and amounts will stay unchanged.",
+        "Remove",
+        "Cancel",
+        true,
+      ))
+    )
+      return;
+    setBusy(true);
+    fail("");
+    try {
+      await submit("/workspaces/" + data.workspace.id + "/labels/remove", {
+        kind,
+        name,
+      });
+      changed(name + " removed. Past entries are unchanged.");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) expired();
+      else
+        fail(e instanceof Error ? e.message : "Unable to remove this label.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <div className="pair labelCards">
-      {(["EXPENSE", "INCOME"] as const).map((kind) => (
-        <section className="card stack" key={kind}>
-          <div className="line">
-            <h2>
-              {kind === "EXPENSE" ? "Expense categories" : "Income sources"}
-            </h2>
-            {data.workspace.role !== "VIEWER" && (
-              <button
-                className="text"
-                onClick={() => open({ type: "label", kind })}
-              >
-                <Plus size={15} />
-                {kind === "EXPENSE" ? "Add category" : "Add source"}
-              </button>
-            )}
-          </div>
-          <div className="labels">
-            {data.labels[kind].map((c) => (
-              <span key={c}>
-                <Tag size={14} />
-                {c}
-              </span>
-            ))}
-          </div>
-          <p className="note">
-            Labels stay available across months in this workspace.
-          </p>
-        </section>
-      ))}
-    </div>
+    <>
+      {" "}
+      {error && (
+        <p role="alert" className="problem">
+          {error}
+        </p>
+      )}
+      <div className="pair labelCards">
+        {(["EXPENSE", "INCOME"] as const).map((kind) => (
+          <section className="card stack" key={kind}>
+            <div className="line">
+              <h2>
+                {kind === "EXPENSE" ? "Expense categories" : "Income sources"}
+              </h2>
+              {data.workspace.role !== "VIEWER" && (
+                <button
+                  className="text"
+                  onClick={() => open({ type: "label", kind })}
+                >
+                  <Plus size={15} />
+                  {kind === "EXPENSE" ? "Add category" : "Add source"}
+                </button>
+              )}
+            </div>
+            <div className="labels">
+              {data.labels[kind].map((c) => (
+                <span key={c}>
+                  <Tag size={14} />
+                  {c}
+                  {data.workspace.role !== "VIEWER" &&
+                    data.customLabels?.[kind].includes(c) && (
+                      <button
+                        className="removeLabel"
+                        aria-label={"Remove " + c}
+                        title={"Remove " + c}
+                        disabled={busy}
+                        onClick={() => remove(kind, c)}
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
+                </span>
+              ))}
+            </div>
+            <p className="note">
+              Custom labels can be removed without changing past transactions.
+            </p>
+          </section>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -197,7 +258,10 @@ export function Activity({
         .includes(q.trim().toLowerCase())
     );
   });
-  const labels = [...new Set(data.entries.map((e) => e.category))].sort();
+  const labels = [...new Set(data.entries.map((e) => e.category))].sort(
+    (a, b) =>
+      Number(a === "Other") - Number(b === "Other") || a.localeCompare(b),
+  );
   return (
     <section className="card wide">
       <div className="line">

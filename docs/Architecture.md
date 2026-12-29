@@ -29,6 +29,7 @@ The base path is `/api/v1`. The application only accepts authenticated access to
 | POST | /workspaces/{id}/entries | 201 for a new entry or 200 for a replay |
 | POST | /workspaces/{id}/entries/{entryId}/reversals | Reverse an active transaction with a reason |
 | POST | /workspaces/{id}/labels | Create an expense category or income source |
+| POST | /workspaces/{id}/labels/remove | Remove a custom choice while keeping transaction history |
 | POST | /workspaces/{id}/budgets | Set or remove a monthly limit |
 
 The overview supports an optional ?month=YYYY-MM parameter. It returns active and reversed entries, budgets, labels and current balances. History filters apply to the selected month.
@@ -148,3 +149,9 @@ Flyway V7 preserves existing workspaces as personal. A new household gets its ow
 Session checks bind the user ID and authentication version to the authenticated principal. A stale cookie cannot regain access when an email is reused. The application retains a nameless, non-login author record when foreign keys from other households require it. Site grants do not confer workspace membership.
 
 The production build generates a service worker from a fixed list of public file types and the bundled sample. It fetches these without session credentials. The worker ignores writes, query strings, other origins and paths outside that list, including every API route. Its version derives from the bundled files. Activation deletes older Budget Buddy caches. Changes in browser storage, operating system installation, older clients and network conditions should also be checked on the deployment target.
+
+## Custom labels and account preferences
+
+Flyway V8 copies older custom transaction categories into the active label list once. The active list is stored separately from ledger history. Removal requires write access and is blocked for active schedules and current category budgets. Edits can retain the label originally recorded. Import suggestions only use active labels. Built-in options stay available and Other comes last.
+
+The sidebar state and explicit Ask Buddy language choice stay in browser storage. Neither includes user or transaction details. Category comparison defaults to the current workspace’s completed months. Optional group examples use simulated figures and do not model geography.

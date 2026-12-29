@@ -326,6 +326,15 @@ export function Actions({ action, data, open, done, expired }: Props) {
                       key={kind}
                       defaultValue={e?.category}
                     >
+                      {type === "edit" &&
+                        e &&
+                        !data.labels[expense ? "EXPENSE" : "INCOME"].includes(
+                          e.category,
+                        ) && (
+                          <option value={e.category}>
+                            {e.category} (removed)
+                          </option>
+                        )}
                       {data.labels[expense ? "EXPENSE" : "INCOME"].map((s) => (
                         <option key={s}>{s}</option>
                       ))}
@@ -470,7 +479,7 @@ export function Actions({ action, data, open, done, expired }: Props) {
                   disabled={!!budget}
                   defaultValue={budget?.category}
                 >
-                  {["", ...data.labels.EXPENSE]
+                  {(budget ? [budget.category] : ["", ...data.labels.EXPENSE])
                     .filter(
                       (c) =>
                         budget || !data.budgets.some((b) => b.category === c),

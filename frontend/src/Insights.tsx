@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirm";
 import { useEffect, useState } from "react";
 import {
   ArrowDownToLine,
@@ -19,7 +20,13 @@ import "./insights.css";
 
 type Month = {
   period: string;
-  totals: { income: number; net: number; savings: number; records: number };
+  totals: {
+    categories: Record<string, number>;
+    income: number;
+    net: number;
+    savings: number;
+    records: number;
+  };
 };
 type Pattern = {
   note: string;
@@ -127,7 +134,8 @@ function ImportPanel({ data, path, changed, report, tell }: Panel) {
     if (!file || busy) return;
     if (
       !preview &&
-      !window.confirm(
+      !(await confirmAction(
+        "Import transactions?",
         "Record " +
           selected.length +
           " entries in " +
@@ -135,7 +143,8 @@ function ImportPanel({ data, path, changed, report, tell }: Panel) {
           "? Net change " +
           cash(total) +
           ".",
-      )
+        "Import entries",
+      ))
     )
       return;
     wait(true);
@@ -421,14 +430,24 @@ function Recurring({
       wait(false);
     }
   }
-  function resolve(item: Bill, action: string) {
+  async function resolve(item: Bill, action: string) {
     const text =
       action === "STOP"
         ? "Stop this schedule? Previous entries will stay in the ledger."
         : action === "SKIP"
           ? "Skip this occurrence without posting it?"
           : "Record " + cash(item.amount) + " on " + day(item.due) + "?";
-    if (window.confirm(text))
+    if (
+      await confirmAction(
+        "Recurring transaction",
+        text,
+        action === "STOP"
+          ? "Stop schedule"
+          : action === "SKIP"
+            ? "Skip occurrence"
+            : "Record entry",
+      )
+    )
       void update(
         "/" + item.id,
         { due: item.due, action },
@@ -790,12 +809,16 @@ function TrendsPanel({
 
 function Compare({
   groups,
+  months,
   path,
   report,
   tell,
-}: Pick<Panel, "path" | "report" | "tell"> & { groups: string[] }) {
+}: Pick<Panel, "path" | "report" | "tell"> & {
+  groups: string[];
+  months: Month[];
+}) {
   const [group, choose] = useState(0),
-    [consent, allow] = useState(false),
+    [examples, setExamples] = useState(false),
     [peer, show] = useState<Peer>(),
     [busy, wait] = useState(false);
   async function load() {
@@ -804,7 +827,7 @@ function Compare({
     show(undefined);
     try {
       show(
-        (await submit(path + "/comparison", { group, optIn: consent })) as Peer,
+        (await submit(path + "/comparison", { group, optIn: true })) as Peer,
       );
     } catch (e) {
       report(e);
@@ -812,83 +835,160 @@ function Compare({
       wait(false);
     }
   }
+  const [first, setFirst] = useState(4),
+    [second, setSecond] = useState(5);
+  const before = months[first].totals,
+    after = months[second].totals;
+  const names = Array.from(
+    new Set([
+      ...Object.keys(before.categories),
+      ...Object.keys(after.categories),
+    ]),
+  ).sort(
+    (a, b) =>
+      Number(a === "Other") - Number(b === "Other") || a.localeCompare(b),
+  );
   return (
     <section className="card ixPanel">
-      <div className="line">
-        <h2>Category comparison</h2>
-        <span className="ixTag">Synthetic examples</span>
-      </div>
-      <p>
-        These are fictional groups for learning. No other account contributes
-        data. Your own spending stays in this workspace. Choose one fixed group
-        to avoid mixing individuals with households.
-      </p>
-      <label className="ixBox">
-        <input
-          type="checkbox"
-          checked={consent}
-          disabled={busy}
-          onChange={(e) => {
-            allow(e.target.checked);
-            show(undefined);
-          }}
-        />
-        Compare my last completed month with a fictional group
-      </label>
-      <div className="ixCompare">
-        <label>
-          Group · age, monthly income and region
-          <select
-            value={group}
-            disabled={!consent || busy}
-            onChange={(e) => {
-              choose(Number(e.target.value));
-              show(undefined);
-            }}
-          >
-            {groups.map((s, i) => (
-              <option value={i} key={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="primary" disabled={!consent || busy} onClick={load}>
-          Compare spending
+      <h2>Category comparison</h2>
+      <div className="switch compareModes">
+        <button aria-pressed={!examples} onClick={() => setExamples(false)}>
+          My spending
+        </button>
+        <button aria-pressed={examples} onClick={() => setExamples(true)}>
+          Example groups
         </button>
       </div>
-      {peer &&
-        (peer.suppressed ? (
-          <div className="ixEmpty">
-            Comparison hidden. Fewer than 30 members qualify. Your personal
-            trends remain available.
+      {!examples ? (
+        <>
+          <p>
+            Compare spending after refunds across two completed months in this
+            workspace.
+          </p>
+          <div className="ixCompare">
+            <label>
+              From
+              <select
+                value={first}
+                onChange={(e) => setFirst(Number(e.target.value))}
+              >
+                {months.map((m, i) => (
+                  <option value={i} key={m.period} disabled={i >= second}>
+                    {periodName(m.period)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              To
+              <select
+                value={second}
+                onChange={(e) => setSecond(Number(e.target.value))}
+              >
+                {months.map((m, i) => (
+                  <option value={i} key={m.period} disabled={i <= first}>
+                    {periodName(m.period)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        ) : (
-          <>
-            <b>
-              {periodName(peer.month)} · {peer.count} fictional members
-            </b>
-            <p>
-              Each member counts once per category, including ₹0. A dash means
-              there is no personal history. Only the standard categories are
-              shown.
-            </p>
-            <div className="ixPeer">
-              <span>Category</span>
-              <span>Yours</span>
-              <span>Median</span>
-              <span>Mean</span>
+          {!before.records || !after.records ? (
+            <div className="ixEmpty" role="status">
+              Choose two months with recorded transactions. Months with no
+              records are left blank to avoid showing misleading savings.
             </div>
-            {peer.categories.map((c) => (
-              <div className="ixPeer" key={c.category}>
-                <b>{c.category}</b>
-                <span>{cash(c.mine)}</span>
-                <span>{cash(c.median)}</span>
-                <span>{cash(c.average)}</span>
+          ) : names.length === 0 ? (
+            <p>No expenses recorded for these months.</p>
+          ) : (
+            <>
+              <div className="ixPeer">
+                <b>Category</b>
+                <b>{periodName(months[first].period)}</b>
+                <b>{periodName(months[second].period)}</b>
+                <b>Change</b>
               </div>
+              {names.map((name) => {
+                const a = before.categories[name] ?? 0,
+                  b = after.categories[name] ?? 0;
+                const delta = (Math.round(b * 100) - Math.round(a * 100)) / 100;
+                return (
+                  <div className="ixPeer" key={name}>
+                    <b>{name}</b>
+                    <span>{cash(a)}</span>
+                    <span>{cash(b)}</span>
+                    <span>
+                      {delta > 0 ? "+" : ""}
+                      {cash(delta)}
+                    </span>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <p>
+            These simulated examples illustrate age and income ranges. They
+            don’t represent survey results or other users’ spending.
+          </p>
+          <div className="ixCompare">
+            <label>
+              Group · age and monthly income
+              <select
+                value={group}
+                disabled={busy}
+                onChange={(e) => {
+                  choose(Number(e.target.value));
+                  show(undefined);
+                }}
+              >
+                {groups.map((s, i) => (
+                  <option value={i} key={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="primary" disabled={busy} onClick={load}>
+              Compare spending
+            </button>
+          </div>
+          {peer &&
+            (peer.suppressed ? (
+              <div className="ixEmpty">
+                Example unavailable. Fewer than 30 simulated profiles. Your
+                personal trends remain available.
+              </div>
+            ) : (
+              <>
+                <b>
+                  {periodName(peer.month)} · {peer.count} simulated profiles
+                </b>
+                <p>
+                  Each member counts once per category, including ₹0. A dash
+                  means there is no personal history. Only the standard
+                  categories are shown.
+                </p>
+                <div className="ixPeer">
+                  <span>Category</span>
+                  <span>Yours</span>
+                  <span>Median</span>
+                  <span>Mean</span>
+                </div>
+                {peer.categories.map((c) => (
+                  <div className="ixPeer" key={c.category}>
+                    <b>{c.category}</b>
+                    <span>{cash(c.mine)}</span>
+                    <span>{cash(c.median)}</span>
+                    <span>{cash(c.average)}</span>
+                  </div>
+                ))}
+              </>
             ))}
-          </>
-        ))}
+        </>
+      )}
     </section>
   );
 }
@@ -1084,7 +1184,13 @@ export default function Insights({ data, changed, expired }: Props) {
       )}
       {tab === 1 && write && <ImportPanel {...props} />}
       {tab === 2 && <Recurring {...props} pattern={pattern} />}
-      {tab === 3 && state && <Compare {...props} groups={state.groups} />}
+      {tab === 3 && state && (
+        <Compare
+          {...props}
+          groups={state.groups}
+          months={state.history.months}
+        />
+      )}
       {tab === 4 && <ReportsPanel {...props} />}
     </div>
   );

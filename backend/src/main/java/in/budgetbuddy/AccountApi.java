@@ -26,7 +26,7 @@ class AccountApi {
     }
     record Verify(@NotBlank @Size(max=72) String password){}
     record Deletion(@NotBlank @Size(max=72) String password,@NotNull @Pattern(regexp="DELETE") String confirm){}
-    record Reset(@NotBlank @Size(max=90) String code,@NotBlank @Size(min=12,max=72) String password){}
+    record Reset(@NotBlank @Size(max=90) String code,@NotBlank @Size(min=8,max=72) String password){}
     private Member verify(Principal p,String password){
         var user=identity.current(p);
         if(!guard.take("verify:"+user.id(),8))throw new Problem(429,"Try again in 15 minutes.");
@@ -48,8 +48,8 @@ class AccountApi {
     @Transactional
     public void recover(HttpServletRequest req,@Valid @RequestBody Reset input){
         if(!guard.take("reset:"+req.getRemoteAddr(),15))throw new Problem(429,"Try again in 15 minutes.");
-        if(Identity.tooLong(input.password())||input.password().codePointCount(0,input.password().length())<12)
-            throw new Problem(400,"Use 12 characters or more within 72 UTF-8 bytes.");
+        if(Identity.tooLong(input.password())||input.password().codePointCount(0,input.password().length())<8)
+            throw new Problem(400,"Use 8 characters or more within 72 UTF-8 bytes.");
         String code=Households.digest(input.code());
         var user=db.sql("SELECT u.id FROM app_user u JOIN recovery r ON u.id=r.user_id WHERE digest=? AND expires_at>now() FOR UPDATE OF u")
             .param(code).query(UUID.class).optional().orElseThrow(()->new Problem(400,"Invalid or expired link."));

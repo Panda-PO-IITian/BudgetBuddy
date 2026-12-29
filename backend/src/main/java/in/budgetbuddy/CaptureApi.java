@@ -69,7 +69,9 @@ class CaptureApi {
             boolean mismatch=!row.account().isBlank()&&!wallet.name().equalsIgnoreCase(row.account());
             boolean similar=amounts.contains(key.day+"|"+key.delta);
             String match=labels.get(kind).stream().filter(c->c.equalsIgnoreCase(row.category())).findFirst().orElse(null);
-            String category=remembered.getOrDefault(kind+merchant,match!=null?match:suggest(kind,merchant));
+            String category=remembered.get(kind+merchant);
+            if(category==null || !labels.get(kind).contains(category))
+                category=match!=null?match:suggest(kind,merchant);
             String warning=mismatch?"Account mismatch":duplicate?"Duplicate":
                 similar?"Same date and amount":merchant.matches(".*(withdrawal|transfer|refund|reversal|atm ).*")?
                 "Check transfer or refund":match==null&&!row.category().isBlank()?"Check unknown label":"";

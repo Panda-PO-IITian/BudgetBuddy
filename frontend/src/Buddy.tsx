@@ -1,3 +1,4 @@
+import { savedLanguage, saveLanguage } from "./answerLanguage";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -142,7 +143,7 @@ export default function Buddy({
   visit: (tab: number, month?: string, example?: Example) => void;
 }) {
   const path = "/workspaces/" + data.workspace.id + "/buddy";
-  const [lang, language] = useState<"en" | "hi">("en"),
+  const [lang, language] = useState<"en" | "hi">(() => savedLanguage() ?? "en"),
     [q, edit] = useState(""),
     [month, period] = useState(data.month);
   const [reply, set] = useState<Result>(),
@@ -151,7 +152,7 @@ export default function Buddy({
     [error, fail] = useState("");
   const [enabled, enable] = useState(false),
     [consent, allow] = useState(false);
-  const manualLanguage = useRef(false);
+  const manualLanguage = useRef(!!savedLanguage());
   const field = useRef<HTMLTextAreaElement>(null),
     result = useRef<HTMLDivElement>(null);
   const hi = lang === "hi",
@@ -241,6 +242,7 @@ export default function Buddy({
                 lang={l}
                 onClick={() => {
                   manualLanguage.current = true;
+                  saveLanguage(l);
                   language(l);
                 }}
               >

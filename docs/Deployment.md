@@ -1,6 +1,6 @@
 # Running Budget Buddy
 
-The [public demo](https://budgetbuddy-india.vercel.app/) runs in the browser with fictional entries. The full application requires Java and PostgreSQL. For local setup follow the [Docker or manual instructions](../README.md#run-locally).
+The [public demo](https://budgetbuddy-india.vercel.app/#demo) runs in the browser with fictional entries. The [full application](https://budgetbuddy-india.vercel.app/) requires Java and PostgreSQL. For local setup follow the [Docker or manual instructions](../README.md#run-locally).
 
 ## Static demo
 

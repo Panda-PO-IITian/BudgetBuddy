@@ -90,7 +90,7 @@ class WorkspaceTest {
         assertTrue(cookie.contains("HttpOnly") && cookie.contains("SameSite=Lax"));
         b.send(b.request("/register").header("Content-Type","application/json")
             .POST(HttpRequest.BodyPublishers.ofString(b.registration())),403);
-        b.send(b.post("/register",b.registration().replace(b.password,"short")),400);
+        b.send(b.post("/register",b.registration().replace(b.password,"short77")),400);
         b.send(b.post("/register",b.registration()),201);
         b.send(b.post("/register",b.registration()),409);
         String hash=db.sql("SELECT password_hash FROM app_user WHERE email=?").param(b.email)
@@ -166,6 +166,27 @@ class WorkspaceTest {
         reverse(b,id,200);
         reverse(b,id,409);
         assertEquals("0.00",b.get(path).get("accounts").get(1).get("balance").asString());
+    }
+
+    @Test @Order(8) @org.springframework.test.annotation.DirtiesContext
+    void labelsRespectWorkspaceAndKeepHistory() throws Exception {
+        Browser a=new Browser(); a.create();
+        Browser b=new Browser(); b.create();
+        String label=JSON.writeValueAsString(Map.of("kind","INCOME","name","Bonus"));
+        String url=a.path()+"/labels", view=a.path()+"/overview";
+        a.send(a.post(url,label),200);
+        var choices=a.get(view).get("labels").get("INCOME");
+        assertEquals("Other",choices.get(choices.size()-1).asString());
+        assertEquals("Bonus",choices.get(choices.size()-2).asString());
+        entry(a,Map.of("kind","INCOME","category","Bonus","accountId",a.cash,"amount","20"),201);
+        b.send(b.post(url+"/remove",label),404);
+        a.send(a.post(url+"/remove",label.replace("Bonus","Salary")),404);
+        a.send(a.post(url+"/remove",label),200);
+        var after=a.get(view);
+        assertFalse(after.get("labels").toString().contains("Bonus"));
+        assertEquals("Bonus",after.get("entries").get(0).get("category").asString());
+        assertEquals("20.00",after.get("income").asString());
+        a.send(a.post(url,label),200);
     }
 
     @Test void historicalBudgetTracksEditsAndRefunds() throws Exception {

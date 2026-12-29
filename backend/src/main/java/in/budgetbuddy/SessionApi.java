@@ -14,7 +14,7 @@ class SessionApi {
     record Registration(
         @NotBlank @Size(max=60) @Pattern(regexp="^[^\\p{Cntrl}]+$") String displayName,
         @NotBlank @Email @Size(max=254) String email,
-        @NotBlank @Size(min=12,max=72) String password) {}
+        @NotBlank @Size(min=8,max=72) String password) {}
     record Session(UUID id, String displayName, String email, List<Ledger.Space> workspaces) {}
 
     private final Identity identity;

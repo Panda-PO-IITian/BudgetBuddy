@@ -39,6 +39,7 @@ export type Budget = {
 };
 export type Overview = {
   budgets: Budget[];
+  customLabels?: Record<"INCOME" | "EXPENSE", string[]>;
   labels: Record<"INCOME" | "EXPENSE", string[]>;
   workspace: Space;
   today: string;

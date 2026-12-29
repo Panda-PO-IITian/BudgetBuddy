@@ -1,0 +1,139 @@
+.railHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.railHeading .brand {
+  font-size: clamp(16px, 1.32vw, 21px);
+  padding: 0;
+  gap: 7px;
+}
+.railHeading .brand svg {
+  width: 30px;
+  height: 30px;
+}
+button.railToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #45665f;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  padding: 0;
+  flex: none;
+}
+button.railToggle:hover {
+  background: #e6f5ef;
+  color: #076b56;
+}
+button.railRestore {
+  position: fixed;
+  top: 32px;
+  left: 16px;
+  z-index: 2;
+  background: white;
+  box-shadow: 0 1px 5px #163a3220;
+  border: 1px solid #d4e5df;
+  width: 40px;
+  height: 40px;
+}
+@media (min-width: 1041px) {
+  aside.collapsedRail,
+  button.railClose {
+    display: none;
+  }
+  aside.collapsedRail + main {
+    margin-left: 64px;
+    margin-inline-end: auto;
+    max-width: none;
+  }
+  aside .overline {
+    margin: 28px 14px 12px;
+  }
+  aside nav button {
+    min-height: 42px;
+    padding: clamp(9px, 1.45vh, 14px) 12px;
+  }
+}
+@media (max-width: 1040px) {
+  button.railDesktop,
+  button.railRestore {
+    display: none;
+  }
+}
+aside {
+  scrollbar-width: thin;
+  scrollbar-color: #cadbd5 transparent;
+}
+.languageBadge {
+  margin-left: auto;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #376256;
+  background: #e7f4ee;
+  border-radius: 6px;
+  padding: 4px 6px;
+  letter-spacing: 0;
+}
+aside nav button:has(.languageBadge) {
+  gap: 7px;
+  padding-right: 6px;
+}
+.decisionCopy {
+  color: #49635e;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.decisionActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.decisionActions button {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 11px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.decisionActions .secondary {
+  border: 1px solid #ccdbd6;
+  color: #294940;
+}
+.decisionActions .secondary:hover {
+  background: #f3f8f6;
+}
+.decisionActions button.destructive {
+  background: #ac3437;
+  color: white;
+}
+.decisionActions button.destructive:hover {
+  background: #8d2428;
+}
+.labels .removeLabel {
+  color: inherit;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.labels span:has(.removeLabel) {
+  padding-block: 5px;
+  padding-right: 5px;
+}
+.labels .removeLabel:hover {
+  background: white;
+  color: #a22c31;
+}
+.ixPeer > * {
+  overflow-wrap: anywhere;
+}

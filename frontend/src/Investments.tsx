@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirm";
 import { useEffect, useRef, useState } from "react";
 import {
   ChartNoAxesCombined,
@@ -777,9 +778,13 @@ export default function Investments({
   }
   async function remove(s: Snapshot) {
     if (
-      !window.confirm(
-        "Delete this saved scenario? Your ledger and goals will stay unchanged.",
-      )
+      !(await confirmAction(
+        "Delete scenario?",
+        "Your ledger and goals will stay unchanged. This saved scenario will be removed.",
+        "Delete scenario",
+        "Cancel",
+        true,
+      ))
     )
       return;
     wait(true);

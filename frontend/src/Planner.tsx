@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirm";
 import { useState, useEffect, useRef } from "react";
 import {
   Plus,
@@ -619,10 +620,14 @@ export default function Planner({
     changeGoal(0);
     patch({ goals });
   }
-  function remove() {
+  async function remove() {
     if (
-      window.confirm(
-        "Remove this goal from the draft? Save the plan to confirm. No transactions will change.",
+      await confirmAction(
+        "Remove this goal?",
+        "Save the plan to confirm the removal. No transactions will change.",
+        "Remove goal",
+        "Cancel",
+        true,
       )
     ) {
       changeGoal(Math.max(0, ix - 1));
@@ -688,8 +693,16 @@ export default function Planner({
                 className="text"
                 type="button"
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm("Discard all unsaved changes?"))
+                onClick={async () => {
+                  if (
+                    await confirmAction(
+                      "Discard changes?",
+                      "This will restore your last saved plan.",
+                      "Discard changes",
+                      "Keep editing",
+                      true,
+                    )
+                  )
                     loadAgain();
                 }}
               >
@@ -719,8 +732,17 @@ export default function Planner({
           <button
             type="button"
             className="text"
-            onClick={() => {
-              if (!dirty || window.confirm("Discard draft and reload?"))
+            onClick={async () => {
+              if (
+                !dirty ||
+                (await confirmAction(
+                  "Reload saved plan?",
+                  "Your unsaved changes will be lost.",
+                  "Reload plan",
+                  "Keep editing",
+                  true,
+                ))
+              )
                 loadAgain();
             }}
           >

@@ -1,12 +1,12 @@
 # Budget Buddy
 
-[Open the interactive demo](https://budgetbuddy-india.vercel.app/) · [Setup and deployment](docs/Deployment.md) · [Test report](docs/Testing.md) · [Project walkthrough](docs/Walkthrough.md)
+[Open the interactive demo](https://budgetbuddy-india.vercel.app/#demo) · [Setup and deployment](docs/Deployment.md) · [Test report](docs/Testing.md) · [Project walkthrough](docs/Walkthrough.md)
 
 **How much should I save each month for a ₹2 lakh motorcycle if I already have ₹1 lakh?** Budget Buddy compares a deadline with recent spending and shows how a return on the money already saved changes the plan. Record cash and bank transactions in INR, set budgets, and explore investment scenarios without changing the ledger.
 
 ![Budget Buddy sample dashboard showing savings, category totals and a motorcycle goal](docs/media/dashboard.webp)
 
-The public demo opens a fictional household budget. Changes reset on reload. Run the full application below for persistent accounts, shared household ledgers, imports, reports and the bilingual assistant. Use fictional financial details and unique test passwords.
+The public demo opens a fictional household budget and resets on reload. Open the [full application](https://budgetbuddy-india.vercel.app/) for persistent accounts, shared household ledgers, imports, reports and the bilingual assistant. The first sign-in after inactivity may take longer while the free server starts. Use fictional financial details and unique test passwords.
 
 | Personal workspace | Sample dashboard |
 | --- | --- |
@@ -32,7 +32,13 @@ Open **Settings → Households** to create a separate family ledger or accept a 
 
 The compiled app can be installed in supported browsers. The fictional demo remains available offline after the first successful online load. Personal and household data require a connection. Follow the [Phase 7 walkthrough](docs/Phase-7.md) for permissions, administrator setup, installation and safe retries.
 
+## Workspace controls
+
+Use the menu icon to hide or show the sidebar. The desktop preference is saved in this browser. In Categories, the × on a custom label removes it from new transactions while preserving past entries. Stop an active schedule or remove the current monthly limit using that label first. Built-in categories stay available, with Other at the end.
+
 ## Ask Buddy
+
+Choose **English** or **हिंदी** inside Ask Buddy. This preference applies to the assistant and is saved on this browser. The demo includes three guided questions in both languages.
 
 Sign in and open **Ask Buddy**. Start with “FD ₹1 lakh at 7% for 1 year” or “एफडी ₹१ लाख पर ७% से १ साल”. Both give an illustrative ₹1,07,185.90. Switch languages to review the same answer, then open the prefilled investment calculator to change the assumptions.
 
@@ -42,7 +48,7 @@ The assistant reads the signed-in workspace. It can explain monthly spending, ca
 
 Sign in, open **Insights → Import** and download **Sample CSV**. Choose **Bank**, preview the file and check the nine selected transactions. One repeated grocery purchase is blocked. Confirm the import, then try the same file again. No additional transactions should be selected.
 
-Open **Trends** for monthly changes and spending estimates, **Recurring** for monthly or annual reminders, **Compare** for fictional comparison groups and **Reports** for PDF and Excel downloads. The [Phase 5 walkthrough](docs/Phase-5.md) explains the sample totals, file format, duplicate rules and how to assess forecast error.
+Open **Trends** for monthly changes and spending estimates, **Recurring** for monthly or annual reminders, **Compare** for spending across two completed months or optional simulated age groups and **Reports** for PDF and Excel downloads. The [Phase 5 walkthrough](docs/Phase-5.md) explains the sample totals, file format, duplicate rules and how to assess forecast error.
 
 ## Investment planning
 
@@ -58,7 +64,7 @@ Open **Savings goals** after signing in to plan a purchase from your own ledger.
 
 Read the [five-minute walkthrough](docs/Phase-2.md) for a cash withdrawal, an edited lunch purchase, a partial refund and two budget limits. Try these in a private test account. The sample dashboard is a separate planner demonstration.
 
-**Upgrading locally from Phases 1–6** — Stop the old app first. Back up your database and keep its credentials. Retain your original local .env and the same Docker project and volume, or point the Java service to the existing database. Start the new version. Flyway applies any missing migrations through V7 once. Existing workspaces remain personal. Never run the old version against the upgraded database. Older builds do not understand the full schema.
+**Upgrading locally from Phases 1–6** — Stop the old app first. Back up your database and keep its credentials. Retain your original local .env and the same Docker project and volume, or point the Java service to the existing database. Start the new version. Flyway applies any missing migrations through V8 once. Existing workspaces remain personal. Never run the old version against the upgraded database. Older builds do not understand the full schema.
 
 ## Run locally
 
@@ -101,10 +107,10 @@ The Maven build copies the compiled React frontend from the adjacent frontend di
 
 ## Three-minute walkthrough
 
-1. Choose **Create account**. Use a fictional email such as anya@example.org and a unique password with at least 12 characters, up to 72 UTF-8 bytes. Sign in. No sign-up email is sent.
+1. Choose **Create account**. Use a fictional email such as anya@example.org and a unique password with at least 8 characters, up to 72 UTF-8 bytes. Sign in. No sign-up email is sent.
 2. Enter ₹30,000 of salary into Bank. Record a ₹5,000 cash income and a ₹500.25 cash food expense. Cash is ₹4,499.75. Net savings are ₹34,499.75. Balances can be negative when past funds have not been recorded.
 3. Search for the expense, reload, then sign out and back in. Create a second test user and check that both accounts start at zero.
-4. In the second account open **Savings goals** and choose **Try the motorcycle example**. Check the preview warning, then discard it. Open **Sample dashboard**. Choose **Savings goals**. For ₹2 lakh with ₹1 lakh saved and a 12-month deadline, compare ₹8,334 monthly at 0% with ₹7,750 if the opening amount earns an illustrative 7%. The result excludes taxes and fees. The sample is an arithmetic illustration.
+4. In the second account open **Savings goals** and choose **Try the motorcycle example**. Check the preview warning, then discard it. Sign out and choose **Explore sample dashboard**. Choose **Savings goals**. For ₹2 lakh with ₹1 lakh saved and a 12-month deadline, compare ₹8,334 monthly at 0% with ₹7,750 if the opening amount earns an illustrative 7%. The result excludes taxes and fees. The sample is an arithmetic illustration.
 5. Choose **Exit sample** to return. Entering the sample keeps a signed-in session active. On shared devices, sign out of the private workspace before leaving.
 
 ## Technical guide
