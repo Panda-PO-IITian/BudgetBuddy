@@ -64,6 +64,8 @@ Open **Trends** for monthly changes and spending estimates, **Recurring** for re
 
 **Insights → Compare → My spending** compares two months in your workspace. Pick From and To to see each category’s spending after refunds and the change in rupees. Months without entries are flagged. The demo uses only its own editable sample data.
 
+Follow Asha Mehta’s fictional July–December budget in the demo. September’s hospital visit pushes spending ₹1,500 above income. Compare November and December to see shopping fall by ₹8,000 and education rise by ₹4,000. Overall spending falls by ₹7,000. December’s ATM withdrawal moves money between accounts without counting as spending.
+
 In the [demo](https://budgetbuddy-india.vercel.app/#demo), open **Money planner** and try the ₹75,000 laptop. The sample has ₹1,01,500 in cash and bank accounts and ₹1,00,000 reserved for a goal. With ₹1,500 available and ₹15,000 saved each month, the remaining ₹73,500 takes five months. Select the ₹25,000 phone to see the estimate drop to two months. Open **How did we calculate this?** to see the steps.
 
 **Money planner** tests a purchase against Cash and Bank, emergency cover, saved goals and upcoming bills. Compare cash, saving with or without growth, full EMI and partial financing. Combine changes to income, costs, returns, medical expenses and annual SIP increases. These temporary scenarios reset on leaving. In **Savings goals**, calculate a reserve from 3, 6, 9 or 12 months of essentials and save it with your plan.

@@ -473,3 +473,28 @@
     margin-bottom: 4px;
   }
 }
+.comparisonSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  background: #eef7f4;
+  color: #15594b;
+  border-radius: 14px;
+  padding: 16px 18px;
+  overflow-wrap: anywhere;
+}
+.comparisonSummary strong {
+  font-size: 1.14rem;
+  letter-spacing: -0.02em;
+}
+.comparisonSummary span {
+  font-size: 0.85rem;
+}
+.comparisonSummary p {
+  width: 100%;
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}

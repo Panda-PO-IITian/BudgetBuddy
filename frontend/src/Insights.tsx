@@ -818,6 +818,17 @@ export function Compare({
     (a, b) =>
       Number(a === "Other") - Number(b === "Other") || a.localeCompare(b),
   );
+  const changes = names
+    .map((name) => ({
+      name,
+      delta:
+        Math.round((after.categories[name] ?? 0) * 100) -
+        Math.round((before.categories[name] ?? 0) * 100),
+    }))
+    .sort((a, b) => b.delta - a.delta);
+  const total = changes.reduce((sum, row) => sum + row.delta, 0);
+  const rise = changes[0],
+    fall = changes[changes.length - 1];
   return (
     <section className="card ixPanel">
       <h2>My spending</h2>
@@ -862,6 +873,34 @@ export function Compare({
         <p>No expenses recorded for these months.</p>
       ) : (
         <>
+          <div className="comparisonSummary" role="status">
+            <strong>
+              {total === 0
+                ? "Total spending stayed the same"
+                : "You spent " +
+                  cash(Math.abs(total) / 100) +
+                  (total > 0 ? " more" : " less")}
+            </strong>
+            <span>
+              {periodName(months[first].period)} →{" "}
+              {periodName(months[second].period)}
+            </span>
+            {(fall.delta < 0 || rise.delta > 0) && (
+              <p>
+                {fall.delta < 0 && (
+                  <>
+                    Biggest drop in {fall.name} ({cash(-fall.delta / 100)}
+                    ).{" "}
+                  </>
+                )}
+                {rise.delta > 0 && (
+                  <>
+                    Biggest increase in {rise.name} ({cash(rise.delta / 100)}).
+                  </>
+                )}
+              </p>
+            )}
+          </div>
           <div className="ixPeer">
             <b>Category</b>
             <b>{periodName(months[first].period)}</b>

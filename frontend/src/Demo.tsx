@@ -63,10 +63,12 @@ const fixed = [
 const sources = ["Salary", "Freelance", "Pocket money"];
 const defaultLimits = new Map([
   ["Housing", 16000],
-  ["Food", 10000],
-  ["Transport", 6000],
+  ["Food", 8000],
+  ["Transport", 4000],
   ["Shopping", 5000],
-  ["Other", 4000],
+  ["Health", 2000],
+  ["Education", 4000],
+  ["Other", 3000],
 ]);
 
 const colors = [
@@ -89,14 +91,6 @@ const months = [
   "October",
   "November",
   "December",
-];
-const averages = [
-  [41000, 33000],
-  [48000, 36500],
-  [43500, 34400],
-  [54000, 42100],
-  [46000, 37000],
-  [50000, 35000],
 ];
 type Row = {
   id: number;
@@ -129,16 +123,75 @@ function add(
     account,
   });
 }
-averages.forEach(([inc, exp], m) => {
-  add("Monthly salary", "Income", inc, "Salary", 1, m);
+// Asha's fictional ledger. Spending totals come from the transactions below.
+months.forEach((_, m) => {
+  add("Monthly salary", "Income", 45000, "Salary", 1, m);
   add("House rent", "Expense", 14000, "Housing", 3, m);
-  add("Electricity & internet", "Expense", exp - 31500, "Other", 8, m);
-  add("Metro pass", "Expense", 5250, "Transport", 10, m);
-  add("Groceries", "Expense", 7000, "Food", 15, m);
-  add("New shoes", "Expense", 3500, "Shopping", 22, m);
-  add("Weekend lunch", "Expense", 1250, "Food", 24, m, "Cash");
-  add("Tea & snacks", "Expense", 500, "Food", 26, m, "Cash");
+  add("Metro pass", "Expense", 2400, "Transport", 4, m);
+  add(
+    "Electricity and internet",
+    "Expense",
+    m === 0 ? 2400 : 2500,
+    "Other",
+    7,
+    m,
+  );
+  add(
+    "Groceries",
+    "Expense",
+    [4200, 4500, 4400, 4300, 4800, 4100][m],
+    "Food",
+    9,
+    m,
+  );
+  add("Fruit and vegetables", "Expense", 1200, "Food", 16, m, "Cash");
+  add(
+    "Lunches at work",
+    "Expense",
+    [2100, 2300, 2400, 2000, 3000, 2200][m],
+    "Food",
+    25,
+    m,
+  );
 });
+function expense(
+  month: number,
+  day: number,
+  name: string,
+  amount: number,
+  category: string,
+) {
+  add(name, "Expense", amount, category, day, month);
+}
+expense(0, 11, "Monsoon raincoat", 1800, "Shopping");
+expense(0, 14, "Dental checkup", 800, "Health");
+expense(0, 19, "Excel workshop", 2500, "Education");
+expense(0, 23, "Auto rides", 600, "Transport");
+add("Logo design", "Income", 4000, "Freelance", 21, 1);
+expense(1, 6, "Design course", 5000, "Education");
+expense(1, 12, "Train to visit family", 1100, "Transport");
+expense(1, 18, "Household supplies", 1500, "Shopping");
+expense(1, 22, "Pharmacy", 500, "Health");
+expense(2, 6, "Clinic consultation", 1500, "Health");
+expense(2, 8, "Hospital treatment", 15500, "Health");
+expense(2, 10, "Cabs to hospital", 1600, "Transport");
+expense(2, 20, "Kitchen supplies", 1000, "Shopping");
+add("Website design project", "Income", 8000, "Freelance", 23, 3);
+expense(3, 5, "Course renewal", 2000, "Education");
+expense(3, 13, "Follow-up visit", 500, "Health");
+expense(3, 17, "Office bag", 2500, "Shopping");
+expense(3, 20, "Auto rides", 600, "Transport");
+expense(4, 2, "Festival gifts", 6500, "Shopping");
+expense(4, 5, "Festive clothes", 3500, "Shopping");
+expense(4, 6, "Train tickets home", 2600, "Transport");
+expense(4, 18, "Pharmacy", 500, "Health");
+expense(4, 21, "Reference books", 1000, "Education");
+add("ATM withdrawal", "Transfer", 2000, "Transfer", 5, 5);
+expense(5, 11, "Winter jacket", 2000, "Shopping");
+expense(5, 18, "Auto rides", 600, "Transport");
+expense(5, 21, "Eye checkup", 1000, "Health");
+expense(5, 26, "Professional course", 5000, "Education");
+add("Illustration project", "Income", 5000, "Freelance", 27, 5);
 const pages = [
   "Overview",
   "Transactions",
@@ -1214,9 +1267,9 @@ export default function Demo() {
             Reset demo
           </button>
           <div className="profile">
-            <span>JC</span>
+            <span>AM</span>
             <div>
-              <b>Jayant</b>
+              <b>Asha Mehta</b>
               <small>Sample workspace · Resets on reload</small>
             </div>
           </div>
@@ -1230,7 +1283,7 @@ export default function Demo() {
               Sample workspace · Resets on reload
             </div>
             <h1>
-              {p === 0 ? "Hello, Jayant" : pages[p]}
+              {p === 0 ? "Hello, Asha" : pages[p]}
               {p === 0 && <Sun aria-hidden="true" color="#eea439" size={28} />}
             </h1>
           </div>
@@ -1590,8 +1643,10 @@ export default function Demo() {
           ) : modal === "About this demo" ? (
             <div className="stack">
               <p>
-                Explore six fictional months of spending. Try an ATM withdrawal
-                as a transfer, change a budget or check how long a motorcycle
+                Follow Asha’s budget from July to December. Look for September’s
+                hospital bill, then compare November’s festival purchases with
+                December’s course fee in Insights. Try an ATM withdrawal as a
+                transfer, change a budget or check how long a motorcycle
                 purchase could take.
               </p>
               <p>
@@ -1710,9 +1765,13 @@ function DemoInsights({ rows, month }: { rows: Row[]; month: number }) {
             </p>
             <p>
               {current.income
-                ? "You saved " +
-                  ((current.savings * 100) / current.income).toFixed(1) +
-                  "% of your income."
+                ? current.savings < 0
+                  ? "Spending exceeded income by " +
+                    money(-current.savings) +
+                    "."
+                  : "You saved " +
+                    ((current.savings * 100) / current.income).toFixed(1) +
+                    "% of your income."
                 : "No income recorded."}
             </p>
             <p>

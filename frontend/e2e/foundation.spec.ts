@@ -34,13 +34,26 @@ test("demo opens without sign-up, planner works and Exit returns to sign-in", as
   const plot = page.getByRole("img", { name: /Income and expenses in rupees/ });
   await expect(plot).toBeVisible();
   expect((await plot.boundingBox())!.width).toBeGreaterThan(350);
+  await expect(
+    page.getByRole("heading", { name: "Hello, Asha" }),
+  ).toBeVisible();
   await capture(page, "sample");
+  await button(page, "Insights").click();
+  const insight = page.locator(".comparisonSummary");
+  await expect(insight).toContainText("₹7,000 less");
+  await expect(insight).toContainText("Shopping (₹8,000)");
+  await expect(insight).toContainText("Education (₹4,000)");
+  await capture(page, "compare14");
+  await page.locator(".ixCompare select").first().selectOption("1");
+  await page.locator(".ixCompare select").last().selectOption("2");
+  await expect(insight).toContainText("Health (₹16,500)");
+  await button(page, "Overview").click();
   await button(page, "Ask Buddy").click();
   await expect(page.getByText("हिंदी")).toHaveCount(0);
   await button(page, "Spending How much did I spend last month?").click();
   await button(page, "Ask").click();
   await expect(page.locator(".bbAnswer")).toContainText("November 2026");
-  await expect(page.locator(".bbAnswer")).toContainText("₹37,000");
+  await expect(page.locator(".bbAnswer")).toContainText("₹42,000");
   await button(page, "Check transactions").click();
   await expect(
     page.getByRole("heading", { name: "Transactions", exact: true }),
