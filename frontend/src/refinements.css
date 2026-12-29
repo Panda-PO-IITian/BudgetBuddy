@@ -167,3 +167,76 @@ aside {
 .demoQuestion button {
   min-height: 44px;
 }
+
+.pageGuide {
+  grid-column: 1/-1;
+  background: #eef7f4;
+  border: 1px solid #d4e9e2;
+  border-radius: 14px;
+  margin: 0 0 20px;
+  color: #205949;
+  min-width: 0;
+}
+.pageGuide summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  padding: 13px 17px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.pageGuide summary::-webkit-details-marker {
+  display: none;
+}
+.pageGuide summary strong {
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+.pageGuide summary svg {
+  flex: none;
+}
+.pageGuide[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.pageGuide[open] summary strong {
+  display: none;
+}
+.pageGuide[open] summary svg:last-child {
+  margin-left: auto;
+}
+.pageGuide > div {
+  padding: 0 20px 16px 45px;
+  max-width: 85ch;
+}
+.pageGuide p,
+.investmentHint {
+  font-size: 0.91rem;
+  line-height: 1.6;
+  margin: 0;
+  color: #415960;
+}
+.pageGuide p + p {
+  margin-top: 7px;
+  color: #165a49;
+}
+@media (max-width: 600px) {
+  .pageGuide summary strong {
+    display: none;
+  }
+  .pageGuide summary svg:last-child {
+    margin-left: auto;
+  }
+  .pageGuide > div {
+    padding-left: 17px;
+  }
+  .pageGuide summary {
+    padding: 11px 13px;
+  }
+  .pageGuide {
+    margin-bottom: 14px;
+  }
+}

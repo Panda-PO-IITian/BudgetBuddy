@@ -42,6 +42,7 @@ type Props = {
   switchTo: (id?: string) => Promise<void>;
   reload: () => void;
   admin: boolean;
+  passwordChanged: () => void;
   updateSite: () => void;
 };
 const date = (x: string) =>
@@ -103,6 +104,7 @@ function Secret({
   );
 }
 export default function Settings({
+  passwordChanged,
   user,
   space,
   switchTo,
@@ -536,6 +538,23 @@ export default function Settings({
               </>,
             )}
             {block(
+              "Change password",
+              <LockKeyhole />,
+              <>
+                <p>
+                  Use your current password to choose a new one. This signs you
+                  out on all devices and cancels old recovery links. Your
+                  records stay in place.
+                </p>
+                <PasswordEditor
+                  user={user}
+                  busy={busy}
+                  run={run}
+                  passwordChanged={passwordChanged}
+                />
+              </>,
+            )}
+            {block(
               "Download your data",
               <Download />,
               <>
@@ -729,5 +748,130 @@ export default function Settings({
         )}
       </fieldset>
     </div>
+  );
+}
+
+function PasswordEditor({
+  user,
+  run,
+  busy,
+  passwordChanged,
+}: Pick<Props, "user" | "passwordChanged"> & {
+  busy: boolean;
+  run: (action: () => Promise<void>) => Promise<void>;
+}) {
+  const [editing, toggle] = useState(false),
+    [visible, reveal] = useState(false),
+    [error, invalid] = useState("");
+  if (!editing)
+    return (
+      <button className="primary" onClick={() => toggle(true)}>
+        Change password
+      </button>
+    );
+  function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fields = new FormData(form);
+    const currentPassword = String(fields.get("currentPassword") || "");
+    const newPassword = String(fields.get("newPassword") || "");
+    if (
+      !newPassword.trim() ||
+      [...newPassword].length < 8 ||
+      new TextEncoder().encode(newPassword).length > 72
+    )
+      return invalid(
+        "Use at least 8 characters and no more than 72 UTF-8 bytes.",
+      );
+    if (currentPassword === newPassword)
+      return invalid("Choose a different password from your current one.");
+    if (newPassword !== fields.get("repeatPassword"))
+      return invalid("The new passwords don’t match. Enter them again.");
+    invalid("");
+    run(async () => {
+      try {
+        await submit("/account/password", { currentPassword, newPassword });
+        form.reset();
+        passwordChanged();
+      } catch (e: any) {
+        if (e.status === 401) throw e;
+        invalid(e.message || "Couldn’t update the password. Try again.");
+      }
+    });
+  }
+  return (
+    <form onSubmit={save} onInput={() => invalid("")}>
+      <input
+        hidden
+        readOnly
+        autoComplete="username"
+        name="username"
+        value={user.email}
+      />
+      <label>
+        Current password
+        <input
+          required
+          name="currentPassword"
+          type="password"
+          autoComplete="current-password"
+          maxLength={72}
+        />
+      </label>
+      <label>
+        New password
+        <input
+          required
+          name="newPassword"
+          type={visible ? "text" : "password"}
+          autoComplete="new-password"
+          minLength={8}
+          maxLength={72}
+          aria-describedby="newRules"
+        />
+      </label>
+      <small id="newRules">
+        At least 8 characters. A longer passphrase is easier to remember.
+      </small>
+      <label>
+        Confirm new password
+        <input
+          required
+          name="repeatPassword"
+          type={visible ? "text" : "password"}
+          autoComplete="new-password"
+          maxLength={72}
+        />
+      </label>
+      <button
+        type="button"
+        className="text"
+        aria-pressed={visible}
+        onClick={() => reveal(!visible)}
+      >
+        {visible ? "Hide new passwords" : "Show new passwords"}
+      </button>
+      {error && (
+        <div className="problem" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="stRow">
+        <button disabled={busy} type="submit" className="primary">
+          {busy ? "Updating…" : "Update password"}
+        </button>
+        <button
+          type="button"
+          className="text"
+          onClick={() => {
+            toggle(false);
+            reveal(false);
+            invalid("");
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }

@@ -121,3 +121,9 @@ Local checks passed for 8 frontend tests, 40 Java tests with a disposable Postgr
 ## Purchase planning and monthly comparison
 
 The calculation suite covers earmarked balances, loan interest and zero-rate EMIs, a missed-pay scenario, irregular bills and annual contribution increases. PostgreSQL checks cover separate workspaces, voluntary contribution and withdrawal, per-person spending, percentage of income and an immutable release tested with 29, 30 and 31 accounts. Browser journeys cover the English assistant, recovery after a simulated 503, phone-sized comparisons, opt-in controls and a medical or income shock in Money planner.
+
+## Account password and guided planning
+
+- The PostgreSQL integration test starts two sessions, creates a recovery link and records a transaction. It rejects a wrong current password, reuse of the same password and invalid new lengths. A successful change invalidates both sessions, the recovery link and the previous password. Signing in with the new password retains the transaction.
+- Chromium checks mismatched confirmation, changing the password from Settings, signing back in and using the replacement password for a verified action on a disposable account.
+- The sample planner starts with the five-month laptop example. Choosing a phone recalculates the wait to two months. The test opens the explanation and a Savings goals example. The phone-width journey checks emergency cover, annual bills and a three-month pay interruption.

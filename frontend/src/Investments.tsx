@@ -813,6 +813,21 @@ export default function Investments({
           </button>
         ))}
       </div>
+      <p className="investmentHint">
+        {
+          {
+            MIX: "Start with an amount you already have, then add money every month.",
+            SIP: "A systematic investment plan (SIP) invests the same amount regularly. Enter what you can invest each month.",
+            LUMP: "A lump sum is one payment today. See what it could be worth if you leave it invested.",
+            STEP: "A step-up SIP increases your monthly investment each year. Try a 10% increase to see ₹1,000 become ₹1,100 a month in year two.",
+            FD: "A fixed deposit (FD) locks in a single deposit for a set period. Check the amount you’d receive at the end.",
+            RD: "A recurring deposit (RD) builds a balance from regular monthly deposits. Each payment earns interest for the time it stays deposited.",
+            PORTFOLIO:
+              "Split your money across different investments. The percentages show how much of every ₹100 goes into each one.",
+            EMI: "An EMI is a monthly loan payment. Check both the monthly amount and how much extra you pay in interest.",
+          }[mode]
+        }
+      </p>
       <div className="invToolbar">
         <div className="invChips">
           {active.modes.length > 1 ? (

@@ -536,6 +536,30 @@ class WorkspaceTest {
         db.sql("DELETE FROM site_admin WHERE user_id=?").param(UUID.fromString(a.user)).update();
         a.send(a.request("/site/events"),403);
     }
+    @Test @Order(80) @org.springframework.test.annotation.DirtiesContext
+    void authenticatedPasswordChangeInvalidatesRecoveryAndAllSessions()throws Exception{
+        Browser a=new Browser(),other=new Browser(),anonymous=new Browser();
+        a.create();
+        String path="/account/password",next="Eight-42";
+        var change=Map.of("currentPassword",a.password,"newPassword",next);
+        call(anonymous,path,change,401);
+        a.send(a.expense(a.cash,"100",UUID.randomUUID().toString()),201);
+        other.send(other.post("/session","email="+a.email+"&password="+a.password),204);
+        var code=call(a,"/account/recovery",Map.of("password",a.password),200).get("code").asString();
+        call(a,path,Map.of("currentPassword","incorrect","newPassword",next),400);
+        for(String invalid:List.of(a.password,"short","😀".repeat(4),"₹".repeat(25)))
+            call(a,path,Map.of("currentPassword",a.password,"newPassword",invalid),400);
+        other.get("/session");
+        call(a,path,change,200);
+        a.send(a.request("/session"),401);
+        other.send(other.request("/session"),401);
+        call(anonymous,"/recover",Map.of("code",code,"password",other.password),400);
+        a.send(a.post("/session","email="+a.email+"&password="+a.password),401);
+        a.send(a.post("/session","email="+a.email+"&password="+next),204);
+        assertEquals(a.user,a.get("/session").get("id").asString());
+        assertEquals(1,a.get(a.path()+"/overview").get("entries").size());
+    }
+
     @Test @Order(7) @org.springframework.test.annotation.DirtiesContext
     void passwordVerificationRecoveryAndDeletion()throws Exception{
         Browser a=new Browser(),other=new Browser();a.create();

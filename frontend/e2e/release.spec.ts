@@ -225,8 +225,26 @@ test("private download, single-use recovery and verified account removal", async
   await btn(page, "Sign in to Budget Buddy").click();
   await btn(page, "Settings").click();
   await btn(page, "My account").click();
+  const replacement = randomUUID().slice(0, 8);
+  await btn(page, "Change password").click();
+  const form = page
+    .locator("form")
+    .filter({ has: btn(page, "Update password") });
+  await form.getByLabel("Current password", { exact: true }).fill(next);
+  await fill(page, "New password", replacement);
+  await fill(page, "Confirm new password", "mismatch");
+  await btn(page, "Update password").click();
+  await expect(page.getByText(/new passwords don’t match/)).toBeVisible();
+  await fill(page, "Confirm new password", replacement);
+  await btn(page, "Update password").click();
+  await expect(page.getByText(/Password changed. Sign in again/)).toBeVisible();
+  await fill(page, "Email address", email);
+  await fill(page, "Password", replacement);
+  await btn(page, "Sign in to Budget Buddy").click();
+  await btn(page, "Settings").click();
+  await btn(page, "My account").click();
   await page.getByText("Review permanent deletion").click();
-  await credentials.last().fill(next);
+  await credentials.last().fill(replacement);
   await fill(page, "Type DELETE to confirm", "DELETE");
   await btn(page, "Permanently delete account").click();
   await page

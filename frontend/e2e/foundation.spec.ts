@@ -38,7 +38,25 @@ test("demo opens without sign-up, planner works and Exit returns to sign-in", as
   await button(page, "Ask Buddy").click();
   await expect(page.getByText("हिंदी")).toHaveCount(0);
   await button(page, "Close").click();
+  await button(page, "Money planner").click();
+  await expect(
+    page.getByRole("heading", { name: "Save for 5 months" }),
+  ).toBeVisible();
+  await capture(page, "mt12");
+  await page.getByRole("button", { name: /^Phone/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Save for 2 months" }),
+  ).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "How did we calculate" })
+    .click();
+  await expect(
+    page.getByText("Money left each month", { exact: true }),
+  ).toBeVisible();
   await button(page, "Savings goals").click();
+  await page.locator(".pageGuide summary").click();
+  await expect(page.getByText(/₹48,000 to go/)).toBeVisible();
   await expect(page.getByText("₹7,750", { exact: true }).first()).toBeVisible();
   await button(page, "Exit sample").click();
   await expect(
@@ -599,13 +617,25 @@ test("statement to trends, recurring bills, private comparisons and exports", as
   await click("Money planner");
   await fill("Monthly income (₹)", "30000");
   await fill("Monthly spending (₹)", "12000");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Keep emergency money safe" })
+    .click();
   await fill("Monthly essentials within spending (₹)", "10000");
   await click("6 months · ₹60,000");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Plan for upcoming bills" })
+    .click();
   await click("+ Add irregular expense");
   await fill("Amount due (₹)", "12000");
   await expect(
     page.getByText("₹1,000 per month", { exact: true }),
   ).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "What if my circumstances change" })
+    .click();
   await click("Miss 3 paychecks");
   await expect(page.getByLabel("Months without income")).toHaveValue("3");
   await click("Reset scenario");

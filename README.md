@@ -28,6 +28,8 @@ flowchart LR
 
 ## Accounts and households
 
+To change your password, open **Settings → My account → Change password**. Enter your current password and the new password twice, then select **Update password**. Sign in again on each device. Previous recovery links expire and your records stay in place. You can create a fresh recovery link from My account.
+
 Open **Settings → Households** to create a separate family ledger or accept a single-use invitation. **My account** includes private export, a 24-hour recovery link and verified deletion. **Site admin** is available only to accounts explicitly granted access by the database operator.
 
 The compiled app can be installed in supported browsers. The fictional demo remains available offline after the first successful online load. Personal and household data require a connection. Follow the [Phase 7 walkthrough](docs/Phase-7.md) for permissions, administrator setup, installation and safe retries.
@@ -39,6 +41,8 @@ The sign-in form and sample dashboard load independently of the Java service. Du
 The installed app checks for updates on return and offers a refresh when a newer version is ready. Save open drafts before refreshing. Only the public interface and sample assets are cached. Personal balances and transactions require a connection.
 
 ## Workspace controls
+
+Open **See example** below a page title for a short walkthrough. For instance, Transactions explains how to record a cash withdrawal without counting it as an expense.
 
 The sidebar stays visible on desktop. On screens up to 1,040 CSS pixels wide, use the menu button to open it and the × to close it. In Categories, the × on a custom label removes it from new transactions while preserving past entries. Stop an active schedule or remove the current monthly limit using that label first. Built-in categories stay available, with Other at the end.
 
@@ -59,6 +63,8 @@ Open **Trends** for monthly changes and spending estimates, **Recurring** for re
 ### Compare and plan
 
 **Insights → Compare** opens with your own monthly totals. Try **Example groups** for simulated student, worker, family and retiree budgets. **Community** only publishes a group snapshot when at least 30 distinct accounts contribute to the same completed month and profile. Reading a result never opts you in. [How the comparisons work](docs/Phase-5.md#compare-and-export).
+
+In the [demo](https://budgetbuddy-india.vercel.app/#demo), open **Money planner** and try the ₹75,000 laptop. The sample has ₹1,01,500 in cash and bank accounts and ₹1,00,000 reserved for a goal. With ₹1,500 available and ₹15,000 saved each month, the remaining ₹73,500 takes five months. Select the ₹25,000 phone to see the estimate drop to two months. Open **How did we calculate this?** to see the steps.
 
 **Money planner** tests a purchase against Cash and Bank, emergency cover, saved goals and upcoming bills. Compare cash, saving with or without growth, full EMI and partial financing. Combine changes to income, costs, returns, medical expenses and annual SIP increases. These temporary scenarios reset on leaving. In **Savings goals**, calculate a reserve from 3, 6, 9 or 12 months of essentials and save it with your plan.
 

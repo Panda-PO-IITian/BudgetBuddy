@@ -1,3 +1,4 @@
+import PageGuide from "./PageGuide";
 import { Compare, type Peer } from "./Insights";
 import examples from "./examples";
 import { confirmAction } from "./confirm";
@@ -1195,6 +1196,7 @@ export default function Demo() {
             </button>
           </div>
         </header>
+        <PageGuide key={p} page={pages[p]} />
         {p === 0 && (
           <div className="grid">
             <section className="card summary">

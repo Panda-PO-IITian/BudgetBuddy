@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   Calculator,
+  ChevronDown,
+  Wallet,
   ShieldCheck,
   CalendarDays,
   SlidersHorizontal,
@@ -220,7 +222,9 @@ export default function MoneyTools({
     [months, coverFor] = useState(3);
   const [income, pay] = useState(earned),
     [spend, cost] = useState(spent),
-    [sip, save] = useState(Math.max(0, Math.round(earned - spent - monthly)));
+    [planned, save] = useState<number | null>(null);
+  const automatic = Math.max(0, Math.floor(income - spend - monthly)),
+    sip = planned ?? automatic;
   const [term, tenure] = useState(12),
     [rate, yieldAt] = useState(0),
     [apr, interest] = useState(12),
@@ -293,38 +297,204 @@ export default function MoneyTools({
       impact(normal.reserve + normal.earmarked);
   return (
     <div className="wide stack moneyTools">
-      <section className="mtHero" aria-live="polite">
-        <div>
-          <span>Purchase check · {rupees(target)}</span>
+      <div className="mtStart">
+        <section className="card mtEntry">
           <h2>
-            {available >= 0
-              ? "Fits your available cash"
-              : after < 0
-                ? "More than your balance"
-                : "Would use protected funds"}
+            <Calculator size={21} />
+            Can I afford this purchase?
           </h2>
           <p>
-            {available >= 0
-              ? rupees(available) + " would remain unassigned."
-              : rupees(-available) + " more needed to keep your plan intact."}
+            Enter a price to see if you can pay today and how long you’d need to
+            save. Try an example or enter your own amount.
           </p>
+          <Field
+            label="Purchase price (₹)"
+            value={target}
+            min={1}
+            set={price}
+          />
+          <div className="mtChoice mtQuick">
+            {(
+              [
+                ["Phone", 25000],
+                ["Laptop", 75000],
+                ["Bike", 120000],
+              ] as const
+            ).map(([name, v]) => (
+              <button
+                key={name}
+                aria-pressed={target === v}
+                onClick={() => price(v)}
+              >
+                {name} · {rupees(v)}
+              </button>
+            ))}
+          </div>
+          <div className="mtFields">
+            <Field
+              label={setup ? setup[0] + " per month (₹)" : "Monthly income (₹)"}
+              value={income}
+              set={pay}
+            />
+            <Field label="Monthly spending (₹)" value={spend} set={cost} />
+          </div>
+          <Field
+            label="How much can you save each month? (₹)"
+            value={sip}
+            set={save}
+          />
+          {planned !== null ? (
+            <button className="text mtAuto" onClick={() => save(null)}>
+              Use my monthly surplus · {rupees(automatic)}
+            </button>
+          ) : (
+            <p>
+              We filled in what’s left after spending and monthly commitments.
+              You can enter a smaller amount.
+            </p>
+          )}
+          <small>
+            Starting figures from {source}. Use a typical month if your records
+            are incomplete. Changes here reset when you leave.
+          </small>
+        </section>
+        <section className="mtHero" aria-live="polite">
+          <div className="mtHeadline">
+            <span>Paying in cash · {rupees(target)}</span>
+            <h2>
+              {available >= 0
+                ? "You can pay today"
+                : normal.plain === null
+                  ? "You need a savings plan"
+                  : "Save for " + eta(normal.plain)}
+            </h2>
+            <p>
+              {available >= 0
+                ? "You would have " +
+                  rupees(available) +
+                  " left after keeping your other savings intact."
+                : normal.free < 0
+                  ? "First cover a " +
+                    rupees(-normal.free) +
+                    " gap in the money set aside. Then save " +
+                    rupees(target) +
+                    " for this purchase."
+                  : "You need " +
+                    rupees(-available) +
+                    " more to buy this without using the money you’ve set aside."}
+            </p>
+          </div>
+          <div className="mtBreak">
+            <div>
+              <span>Cash and bank balance</span>
+              <b>{rupees(cash)}</b>
+            </div>
+            <div>
+              <span>Set aside for goals</span>
+              <b>− {rupees(goals)}</b>
+            </div>
+            <div>
+              <span>Emergency savings and bills</span>
+              <b>− {rupees(normal.reserve + normal.earmarked)}</b>
+            </div>
+            <div>
+              <span>
+                {normal.free < 0 ? "Shortfall" : "Available to spend now"}
+              </span>
+              <b>{rupees(Math.abs(normal.free))}</b>
+            </div>
+          </div>
+          <div className="mtMeter">
+            <div
+              style={{
+                width:
+                  Math.min(100, Math.max(0, (normal.free / target) * 100)) +
+                  "%",
+              }}
+            />
+          </div>
+          <p>
+            {available >= 0
+              ? "Your cash and bank balance would fall to " +
+                rupees(after) +
+                "."
+              : normal.plain === null
+                ? !income
+                  ? "Enter your monthly income and spending to see a timeline."
+                  : !sip
+                    ? "Set a monthly saving amount above zero to see a timeline."
+                    : normal.first <= 0
+                      ? "There’s no room to save at this spending level. Try reducing monthly spending."
+                      : "This would take over 50 years. Try a lower price or a higher monthly amount."
+                : "This estimate assumes no interest. " +
+                  (normal.first < 0
+                    ? "This month’s expenses exceed income by " +
+                      rupees(-normal.first) +
+                      "."
+                    : "This month you can put " +
+                      rupees(Math.min(sip, normal.first)) +
+                      " towards the purchase.")}
+          </p>
+          {available < 0 && normal.plain !== null && normal.first < sip && (
+            <p>
+              We use only the money left after your bills and commitments, even
+              if you enter a higher saving amount.
+            </p>
+          )}
+          {available < 0 && after >= 0 && (
+            <p>
+              Paying today would leave {rupees(after)} in total, with a{" "}
+              {rupees(-available)} gap in the amount set aside.
+            </p>
+          )}
+        </section>
+      </div>
+      <details className="card mtFold">
+        <summary>
+          <Wallet />
+          <span>
+            How did we calculate this?
+            <small>See your monthly budget and what counts as savings.</small>
+          </span>
+          <ChevronDown />
+        </summary>
+        <div className="mtOptions">
+          <article>
+            <h3>Money left each month</h3>
+            <strong>{rupees(normal.first)}</strong>
+            <p>
+              {rupees(income)} income minus {rupees(spend)} spending,{" "}
+              {rupees(monthly)} in other monthly commitments and{" "}
+              {rupees(bills.reduce((n, b) => n + monthlyBill(b), 0))} for
+              upcoming bills.
+            </p>
+          </article>
+          <article>
+            <h3>Time to buy</h3>
+            <strong>{eta(normal.plain)}</strong>
+            <p>
+              {available >= 0
+                ? "The price is covered by what you can spend today."
+                : normal.plain === null
+                  ? "This plan doesn’t reach the price within 50 years."
+                  : !bills.length && normal.first > 0
+                    ? "Divide the remaining " +
+                      rupees(-available) +
+                      " by " +
+                      rupees(Math.min(normal.first, sip)) +
+                      " a month and round up to the next whole month."
+                    : "We add savings one month at a time. Once an upcoming bill is funded, more may be available to save."}
+            </p>
+          </article>
         </div>
-        <div>
-          <span>After paying in cash</span>
-          <strong>
-            {after < 0 ? rupees(-after) + " short" : rupees(after)}
-          </strong>
-          <span>Save first · {eta(normal.plain)}</span>
-        </div>
-      </section>
-      <section className="card">
-        <h2>
-          <Calculator /> Your starting point
-        </h2>
         <p>
-          Based on {source} entries and today’s balance. Check the monthly
-          figures if the month is incomplete. Changes here reset when you leave
-          and won’t move money.
+          Savings goals can already reserve money for other purchases, loan
+          repayments or emergencies. Leave those commitments out of monthly
+          spending here so they count only once.
+        </p>
+        <p>
+          For example, a ₹25,000 phone with ₹10,000 available today and ₹5,000
+          saved each month takes three months.
         </p>
         <details>
           <summary>Tailor the setup to your budget</summary>
@@ -351,46 +521,33 @@ export default function MoneyTools({
                   ...bills,
                   { name: kinds[setup[1]], cost: 0, saved: 0, due: 12 },
                 ]);
-                document.getElementById("upcoming")?.scrollIntoView();
+                const panel = document.getElementById(
+                  "upcoming",
+                ) as HTMLDetailsElement | null;
+                if (panel) {
+                  panel.open = true;
+                  panel.scrollIntoView({ block: "start" });
+                }
               }}
             >
               Plan for {kinds[setup[1]].toLowerCase()}
             </button>
           )}
         </details>
-        <div className="mtFields">
-          <Field
-            label="Purchase price (₹)"
-            value={target}
-            min={1}
-            set={price}
-          />
-          <Field
-            label={setup ? setup[0] + " per month (₹)" : "Monthly income (₹)"}
-            value={income}
-            set={pay}
-          />
-          <Field label="Monthly spending (₹)" value={spend} set={cost} />
-          <Field label="Monthly saving / SIP (₹)" value={sip} set={save} />
-        </div>
-        <p>
-          Cash and Bank {rupees(cash)} · Reserved for goals {rupees(goals)} ·
-          Planned monthly deductions {rupees(monthly)} including goal deposits,
-          buffer, principal and reserve top-ups. Exclude those from monthly
-          spending above.
-        </p>
-        <button
-          className="text"
-          onClick={() => save(Math.max(0, Math.floor(normal.first)))}
-        >
-          Use this month’s available{" "}
-          {rupees(Math.max(0, Math.floor(normal.first)))}
-        </button>
-      </section>
-      <section className="card">
-        <h2>
-          <ShieldCheck /> Emergency cover
-        </h2>
+      </details>
+      <h2 className="mtNext">What else might affect your decision?</h2>
+      <details className="card mtFold">
+        <summary>
+          <ShieldCheck />
+          <span>
+            Keep emergency money safe
+            <small>
+              Set aside 3, 6, 9 or 12 months of essentials. Currently{" "}
+              {rupees(normal.reserve)}.
+            </small>
+          </span>
+          <ChevronDown />
+        </summary>
         <p>
           Your plan already protects {rupees(reserve)}. This calculation keeps
           the larger of that amount and your chosen target. Update the saved
@@ -424,11 +581,22 @@ export default function MoneyTools({
           {rupees(reserveHit)} of emergency money if you protect emergency money
           first, then upcoming bills, then goals.
         </p>
-      </section>
-      <section className="card">
-        <h2>
-          <CalendarDays id="upcoming" /> Irregular expenses
-        </h2>
+      </details>
+      <details className="card mtFold" id="upcoming">
+        <summary>
+          <CalendarDays />
+          <span>
+            Plan for upcoming bills
+            <small>
+              Spread a large expense like school fees or insurance over several
+              months.{" "}
+              {bills.length > 0 &&
+                rupees(bills.reduce((n, b) => n + monthlyBill(b), 0)) +
+                  " this month."}
+            </small>
+          </span>
+          <ChevronDown />
+        </summary>
         <p>
           Plan one occurrence at a time. Only include costs outside your monthly
           spending and saved goals. Money already set aside must be part of Cash
@@ -501,19 +669,32 @@ export default function MoneyTools({
           {rupees(bills.reduce((n, b) => n + monthlyBill(b), 0))} · Remaining
           monthly capacity {rupees(normal.first)}
         </p>
-      </section>
-      <section className="card">
-        <h2>Buy now or save first?</h2>
+      </details>
+      <details className="card mtFold">
+        <summary>
+          <Calculator />
+          <span>
+            Compare saving with borrowing
+            <small>
+              See the monthly payment, interest and total cost of a loan.
+            </small>
+          </span>
+          <ChevronDown />
+        </summary>
+        <p>
+          An EMI is your fixed monthly loan payment. A down payment is what you
+          pay today to borrow less. These rates are editable examples.
+        </p>
         <div className="mtFields">
           <Field
-            label="Loan interest (% p.a.)"
+            label="Annual loan interest (%)"
             value={apr}
             set={interest}
             step={0.25}
             max={60}
           />
           <Field
-            label="Loan months"
+            label="Repayment period (months)"
             value={term}
             set={tenure}
             min={1}
@@ -526,7 +707,7 @@ export default function MoneyTools({
             max={target}
           />
           <Field
-            label="Savings return (% p.a.)"
+            label="Annual return on savings (%)"
             value={rate}
             set={(v) => {
               yieldAt(v);
@@ -542,8 +723,8 @@ export default function MoneyTools({
             <h3>Save in cash</h3>
             <strong>{eta(normal.plain)}</strong>
             <p>
-              {rupees(normal.free)} available after earmarks. A negative amount
-              is a funding gap.
+              {rupees(normal.free)} left after protecting your savings. A
+              negative number means you need to cover a shortfall first.
             </p>
           </article>
           <article>
@@ -561,15 +742,26 @@ export default function MoneyTools({
           )}
         </div>
         <p>
-          EMIs use a fixed reducing balance. Loan checks use all monthly surplus
-          instead of saving for this purchase. Projections exclude fees, taxes
-          and price changes. Returns are illustrative.
+          Interest is charged on the unpaid loan balance. Loan checks use all
+          money left each month instead of saving for this purchase. Projections
+          exclude fees, taxes and price changes. Returns are illustrative.
         </p>
-      </section>
-      <section className="card">
-        <h2>
-          <SlidersHorizontal /> What if?
-        </h2>
+      </details>
+      <details className="card mtFold">
+        <summary>
+          <SlidersHorizontal />
+          <span>
+            What if my circumstances change?
+            <small>
+              Test a pay rise, a break from work or an unexpected bill.
+            </small>
+          </span>
+          <ChevronDown />
+        </summary>
+        <p>
+          Choose one or more changes. Compare the new waiting time with your
+          original plan below. The original figures stay the same.
+        </p>
         <div className="mtChoice">
           {(
             [
@@ -625,6 +817,16 @@ export default function MoneyTools({
             set={(bill) => patch({ bill })}
           />
         </div>
+        <p className="mtChange" role="status">
+          {normal.wait === null || changed.wait === null
+            ? "Check both timelines below. A missing timeline means the purchase isn’t reached in 50 years."
+            : normal.wait === changed.wait
+              ? "The estimated purchase date stays the same."
+              : eta(Math.abs(normal.wait - changed.wait)) +
+                (changed.wait > normal.wait
+                  ? " longer to reach the price."
+                  : " sooner than the original plan.")}
+        </p>
         <div className="mtOptions" aria-live="polite">
           {[normal, changed].map((x, i) => (
             <article key={i}>
@@ -635,15 +837,16 @@ export default function MoneyTools({
                 <br />
                 Next month {rupees(x.first)}
                 <br />
-                Monthly capacity after any pause {rupees(x.steady)}
+                Money left each month after any pause {rupees(x.steady)}
               </p>
             </article>
           ))}
         </div>
         <p>
-          Monthly deposits are capped by your surplus and SIP target. Any
-          deficit reduces available savings. Top-ups and existing commitments
-          continue. Only positive unassigned money earns the selected return.
+          A SIP is a regular investment. A yearly increase raises the amount you
+          aim to save each year, only if your budget allows it. Any deficit
+          reduces available savings. Top-ups and existing commitments continue.
+          Only positive unassigned money earns the selected return.
         </p>
         <button
           className="text"
@@ -653,7 +856,7 @@ export default function MoneyTools({
         >
           Reset scenario
         </button>
-      </section>
+      </details>
     </div>
   );
 }

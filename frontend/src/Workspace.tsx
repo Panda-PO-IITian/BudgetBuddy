@@ -1,3 +1,4 @@
+import PageGuide from "./PageGuide";
 import { ConnectedTools } from "./MoneyTools";
 import { Calculator } from "lucide-react";
 import { useNavigation } from "./Navigation";
@@ -66,6 +67,7 @@ const icons = [
 type Props = {
   user: Session;
   signout: () => Promise<void>;
+  passwordChanged: () => void;
   reload: () => void;
 };
 export default function Workspace(props: Props) {
@@ -100,6 +102,7 @@ function SpaceView({
   switchTo,
   user,
   signout,
+  passwordChanged,
   reload,
 }: Props & {
   wid: string;
@@ -372,6 +375,7 @@ function SpaceView({
             </div>
           )}
         </header>
+        <PageGuide key={page} page={pages[page]} />
         {(offline || waiting) && (
           <div className="connectionHint" role="status">
             <span>
@@ -504,6 +508,7 @@ function SpaceView({
             {page === 9 && <ConnectedTools data={data} expired={reload} />}{" "}
             {page === 8 && (
               <Settings
+                passwordChanged={passwordChanged}
                 user={user}
                 space={data.workspace}
                 switchTo={switchTo}

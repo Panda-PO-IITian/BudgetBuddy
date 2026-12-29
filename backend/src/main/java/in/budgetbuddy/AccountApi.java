@@ -26,6 +26,8 @@ class AccountApi {
     }
     record Verify(@NotBlank @Size(max=72) String password){}
     record Deletion(@NotBlank @Size(max=72) String password,@NotNull @Pattern(regexp="DELETE") String confirm){}
+    record PasswordChange(@NotBlank @Size(max=72) String currentPassword,
+                          @NotBlank @Size(min=8,max=72) String newPassword){}
     record Reset(@NotBlank @Size(max=90) String code,@NotBlank @Size(min=8,max=72) String password){}
     private Member verify(Principal p,String password){
         var user=identity.current(p);
@@ -55,8 +57,24 @@ class AccountApi {
             .param(code).query(UUID.class).optional().orElseThrow(()->new Problem(400,"Invalid or expired link."));
         if(db.sql("DELETE FROM recovery WHERE user_id=? AND digest=? AND expires_at>clock_timestamp()").params(user,code).update()!=1)
             throw new Problem(400,"Invalid or expired link.");
+        replacePassword(req,user,input.password());
+    }
+
+    @PostMapping("/account/password")
+    @Transactional
+    public void changePassword(Principal p,HttpServletRequest req,@Valid @RequestBody PasswordChange input){
+        var user=verify(p,input.currentPassword());
+        if(input.currentPassword().equals(input.newPassword()))
+            throw new Problem(400,"Choose a different password from your current one.");
+        if(Identity.tooLong(input.newPassword())||input.newPassword().codePointCount(0,input.newPassword().length())<8)
+            throw new Problem(400,"Use at least 8 characters within 72 UTF-8 bytes.");
+        db.sql("DELETE FROM recovery WHERE user_id=?").param(user.id()).update();
+        replacePassword(req,user.id(),input.newPassword());
+    }
+
+    private void replacePassword(HttpServletRequest req,UUID user,String password){
         String email=db.sql("UPDATE app_user SET password_hash=?,auth_version=auth_version+1 WHERE id=? RETURNING email")
-            .params(encoder.encode(input.password()),user).query(String.class).single();
+            .params(encoder.encode(password),user).query(String.class).single();
         guard.unlock(email);
         if(req.getSession(false)!=null)req.getSession().invalidate();
     }

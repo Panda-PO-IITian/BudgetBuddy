@@ -93,14 +93,15 @@ const Demo = lazy(() => import("./Demo"));
 const sample = () => {
   location.hash = "demo";
 };
-const changeAccount = () => {
-  if (typeof BroadcastChannel === "undefined") return;
-  const channel = new BroadcastChannel("bb-auth");
-  channel.postMessage("changed");
-  channel.close();
-};
+// Use one channel per tab so our own sign-out cannot clear the confirmation.
+const authChannel =
+  typeof BroadcastChannel === "undefined"
+    ? null
+    : new BroadcastChannel("bb-auth");
+const changeAccount = () => authChannel?.postMessage("changed");
 
 function Auth({
+  notice,
   reload,
   failure,
   connecting = false,
@@ -108,6 +109,7 @@ function Auth({
 }: {
   reload: () => void;
   failure: string;
+  notice?: string;
   connecting?: boolean;
   slow?: boolean;
 }) {
@@ -230,6 +232,11 @@ function Auth({
               Create account
             </button>
           </div>
+          {notice && !joining && !created && (
+            <p className="success" role="status">
+              {notice}
+            </p>
+          )}
           {created && (
             <p className="success" role="status">
               Account created. Sign in with your new password.
@@ -329,11 +336,13 @@ function Auth({
 
 function App() {
   const [demo, setDemo] = useState(location.hash === "#demo");
+  const [notice, announce] = useState("");
   const [user, setUser] = useState<Session | null>();
   const [failure, fail] = useState("");
   const [slow, showSlow] = useState(false);
   const [revision, refresh] = useState(0);
   function reload() {
+    announce("");
     setUser(undefined);
     fail("");
     refresh((n) => n + 1);
@@ -349,13 +358,9 @@ function App() {
       if (e.persisted) reload();
     }
     window.addEventListener("pageshow", restore);
-    const channel =
-      typeof BroadcastChannel !== "undefined"
-        ? new BroadcastChannel("bb-auth")
-        : undefined;
-    if (channel) channel.onmessage = reload;
+    authChannel?.addEventListener("message", reload);
     return () => {
-      channel?.close();
+      authChannel?.removeEventListener("message", reload);
       window.removeEventListener("hashchange", route);
 
       window.removeEventListener("pageshow", restore);
@@ -418,6 +423,7 @@ function App() {
   if (!user)
     return (
       <Auth
+        notice={notice}
         reload={reload}
         failure={failure}
         connecting={user === undefined}
@@ -426,6 +432,13 @@ function App() {
     );
   return (
     <Workspace
+      passwordChanged={() => {
+        setUser(null);
+        fail("");
+        announce("Password changed. Sign in again with your new password.");
+        changeAccount();
+        window.scrollTo(0, 0);
+      }}
       user={user}
       reload={reload}
       signout={async () => {

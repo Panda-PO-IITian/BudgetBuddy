@@ -107,3 +107,152 @@
   background: #e3f5ec;
   border-color: #83bdad;
 }
+.mtStart {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.mtEntry small,
+.mtFold summary small {
+  display: block;
+  font-weight: 400;
+  color: #536866;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mtEntry .mtQuick {
+  margin: 10px 0;
+  gap: 6px;
+}
+.mtQuick button {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.mtEntry .mtFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 16px 0 12px;
+}
+.mtAuto {
+  margin: 10px 0;
+}
+.moneyTools .mtHero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 18px;
+  padding: clamp(20px, 2.3vw, 36px);
+  min-width: 0;
+}
+.mtHero p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.mtHero .mtHeadline span {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.mtBreak {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0 0;
+  border-top: 1px solid #ffffff40;
+}
+.mtBreak > div {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.mtBreak span {
+  font-weight: 400;
+  color: #def7ec;
+}
+.mtBreak > div:last-child {
+  padding-top: 14px;
+  border-top: 1px solid #ffffff40;
+}
+.mtBreak > div:last-child b {
+  font-size: 23px;
+  color: #bdffdb;
+}
+.mtMeter {
+  height: 7px;
+  background: #ffffff30;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.mtMeter > div {
+  height: 100%;
+  background: #a3efc9;
+  border-radius: 8px;
+}
+.moneyTools .mtFold {
+  padding: 0 var(--pad);
+  scroll-margin-top: 86px;
+}
+.moneyTools .mtFold[open] {
+  padding-bottom: 18px;
+}
+.moneyTools .mtFold > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  color: #183437;
+  margin: 0;
+  padding: 18px 0;
+}
+.mtFold > summary::-webkit-details-marker {
+  display: none;
+}
+.mtFold > summary svg {
+  color: #08725a;
+  flex: none;
+  width: 20px;
+}
+.mtFold > summary svg:last-child {
+  margin-left: auto;
+  transition: transform 0.18s;
+}
+.mtFold[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.mtFold summary small {
+  margin-top: 4px;
+}
+.mtFold .mtChange {
+  border-left: 3px solid #288b70;
+  background: #f1faf6;
+  padding: 14px;
+}
+.mtNext {
+  font-size: 18px;
+  margin: 8px 0 0;
+}
+@media (max-width: 1150px) {
+  .mtStart {
+    grid-template-columns: 1fr;
+  }
+  .moneyTools .mtHero {
+    gap: 14px;
+  }
+}
+@media (max-width: 480px) {
+  .mtEntry .mtFields {
+    grid-template-columns: 1fr;
+  }
+  .moneyTools .mtFold > summary {
+    gap: 9px;
+  }
+  .mtBreak > div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mtQuick button {
+    padding: 8px;
+  }
+}
