@@ -297,7 +297,7 @@ function Trend({ data }: { data: ReturnType<typeof totals>[] }) {
       )
       .join("");
   return (
-    <section className="card trend">
+    <section className="card cashFlow">
       <div className="line">
         <h2>Cash flow</h2>
         <label className="tinySelect">

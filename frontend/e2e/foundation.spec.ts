@@ -31,6 +31,9 @@ test("demo opens without sign-up, planner works and Exit returns to sign-in", as
   await expect(
     page.getByText("₹15,000", { exact: true }).first(),
   ).toBeVisible();
+  const plot = page.getByRole("img", { name: /Income and expenses in rupees/ });
+  await expect(plot).toBeVisible();
+  expect((await plot.boundingBox())!.width).toBeGreaterThan(350);
   await capture(page, "sample");
   await button(page, "Savings goals").click();
   await expect(page.getByText("₹7,750", { exact: true }).first()).toBeVisible();
