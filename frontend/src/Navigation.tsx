@@ -1,27 +1,9 @@
-import { Menu, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Logo } from "./art";
 
 export function useNavigation() {
-  const [collapsed, collapse] = useState(() => {
-    try {
-      return localStorage.getItem("bb.sidebar") === "hidden";
-    } catch {
-      return false;
-    }
-  });
   const [menu, toggle] = useState(false);
-  function desktop(hidden: boolean) {
-    collapse(hidden);
-    try {
-      localStorage.setItem("bb.sidebar", hidden ? "hidden" : "open");
-    } catch {
-      /* Private browsing */
-    }
-    requestAnimationFrame(() =>
-      document.getElementById(hidden ? "showRail" : "hideRail")?.focus(),
-    );
-  }
   function close() {
     toggle(false);
     document.getElementById("openNav")?.focus();
@@ -67,39 +49,13 @@ export function useNavigation() {
       document.removeEventListener("keydown", keys);
     };
   }, [menu]);
-  const railClass = [menu ? "show" : "", collapsed ? "collapsedRail" : ""].join(
-    " ",
-  );
-  const restorer = collapsed && (
-    <button
-      id="showRail"
-      className="railToggle railRestore"
-      aria-label="Show sidebar"
-      aria-controls="sideNav"
-      aria-expanded={false}
-      title="Show sidebar"
-      onClick={() => desktop(false)}
-    >
-      <Menu size={20} />
-    </button>
-  );
+  const railClass = menu ? "show" : "";
   const heading = (
     <div className="railHeading">
       <div className="brand">
         <Logo />
         BudgetBuddy
       </div>
-      <button
-        id="hideRail"
-        className="railToggle railDesktop"
-        aria-label="Hide sidebar"
-        aria-controls="sideNav"
-        aria-expanded={true}
-        title="Hide sidebar"
-        onClick={() => desktop(true)}
-      >
-        <Menu size={18} />
-      </button>
       {menu && (
         <button
           className="railToggle railClose"
@@ -111,5 +67,5 @@ export function useNavigation() {
       )}
     </div>
   );
-  return { menu, toggle, railClass, restorer, heading, close };
+  return { menu, toggle, railClass, heading, close };
 }

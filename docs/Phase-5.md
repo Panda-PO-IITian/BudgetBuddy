@@ -79,3 +79,14 @@ The release query counts distinct accounts, not transactions. It rounds monthly 
 For your side of the table, choose how many people the ledger covers. Amounts are divided by that number. Income percentages divide total spending by total income, which gives the same ratio as using both values per person. Percentage differences use the median as denominator. The income view uses percentage-point gaps. Missing income and undefined differences appear as dashes.
 
 **Reports** covers a single month or calendar year, including partial current periods through today. The activity list keeps reversed entries visible for audit. The PDF shortens long descriptions and may substitute unsupported characters. The Excel workbook keeps full descriptions, transaction IDs and numeric amounts across Summary, Categories and Activity. Keep both downloads private.
+
+## Offline comparisons
+
+The demo uses the same comparison component as a private workspace. It has no path to a community release or a participation action. Its example statistics are the output of the deterministic Java generator. To regenerate from the repository root after changing an example, build the backend and run the following commands with JDK 21 on Linux or macOS.
+
+```sh
+(cd backend && mvn -DskipTests package dependency:build-classpath -Dmdep.outputFile=target/demo-classpath)
+classpath="backend/target/classes:$(cat backend/target/demo-classpath)"
+javac -proc:none -cp "$classpath" -d backend/target scripts/ExportDemo.java
+java -cp "backend/target:$classpath" in.budgetbuddy.ExportDemo > frontend/src/examples.ts
+```

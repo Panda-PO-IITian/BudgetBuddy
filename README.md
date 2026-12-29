@@ -11,7 +11,7 @@ The public demo opens a fictional household budget and resets on reload. Open th
 | Personal workspace | Sample dashboard |
 | --- | --- |
 | Sign up with a display name, email identifier and password. Start with empty Cash and Bank accounts. | Explore six fictional months without an account. |
-| Record dated income, expenses, cash transfers and refunds. Set budgets, reconcile balances and search history. | Try cash withdrawals, monthly category limits, the motorcycle goal, investment scenarios and guided questions. |
+| Record dated income, expenses, cash transfers and refunds. Set budgets, reconcile balances and search history. | Edit income, spending, transfers, categories and budgets. Try Money planner, Insights, monthly CSV exports and typed questions about the sample. |
 | PostgreSQL keeps records after signing out. The browser holds an HTTP-only session cookie. | Reloading discards changes. No sample entries are sent to the ledger API. |
 
 ## Architecture
@@ -32,9 +32,15 @@ Open **Settings → Households** to create a separate family ledger or accept a 
 
 The compiled app can be installed in supported browsers. The fictional demo remains available offline after the first successful online load. Personal and household data require a connection. Follow the [Phase 7 walkthrough](docs/Phase-7.md) for permissions, administrator setup, installation and safe retries.
 
+## Returning after inactivity
+
+The sign-in form and sample dashboard load independently of the Java service. During a cold start you can enter your details while the app checks your session or use the [interactive sample](https://budgetbuddy-india.vercel.app/#demo). Session and data reads retry transient failures for about 75 seconds. The client never retries passwords or ledger changes automatically. Reconnection refreshes balances. An expired session requires sign-in.
+
+The installed app checks for updates on return and offers a refresh when a newer version is ready. Save open drafts before refreshing. Only the public interface and sample assets are cached. Personal balances and transactions require a connection.
+
 ## Workspace controls
 
-Use the menu icon to hide or show the sidebar. The desktop preference is saved in this browser. In Categories, the × on a custom label removes it from new transactions while preserving past entries. Stop an active schedule or remove the current monthly limit using that label first. Built-in categories stay available, with Other at the end.
+The sidebar stays visible on desktop. On screens up to 1,040 CSS pixels wide, use the menu button to open it and the × to close it. In Categories, the × on a custom label removes it from new transactions while preserving past entries. Stop an active schedule or remove the current monthly limit using that label first. Built-in categories stay available, with Other at the end.
 
 ## Ask Buddy
 

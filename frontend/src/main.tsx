@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Logo, Valley } from "./art";
 import { ApiError, session, submit, type Session } from "./api";
-import { Install } from "./Install";
+import { Install, UpdateNotice } from "./Install";
 import Workspace from "./Workspace";
 import "./style.css";
 import "./foundation.css";
@@ -100,11 +100,21 @@ const changeAccount = () => {
   channel.close();
 };
 
-function Auth({ reload, failure }: { reload: () => void; failure: string }) {
+function Auth({
+  reload,
+  failure,
+  connecting = false,
+  slow = false,
+}: {
+  reload: () => void;
+  failure: string;
+  connecting?: boolean;
+  slow?: boolean;
+}) {
   const [joining, join] = useState(false);
   const [show, see] = useState(false);
   const [pending, wait] = useState(false);
-  const [message, setMessage] = useState(failure);
+  const [message, setMessage] = useState("");
   const [created, confirm] = useState(false);
   const [password, type] = useState("");
   function swap(register: boolean) {
@@ -116,7 +126,7 @@ function Auth({ reload, failure }: { reload: () => void; failure: string }) {
   }
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || connecting) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email")).trim();
     const displayName = String(form.get("name") || "").trim();
@@ -180,6 +190,17 @@ function Auth({ reload, failure }: { reload: () => void; failure: string }) {
       <section className="access">
         <div className="accessInner tw:mx-auto">
           <Install />
+          {connecting && (
+            <div className="connectionHint" role="status">
+              <span>
+                {slow
+                  ? "The server is taking longer to start. We’ll retry automatically. You can use the demo immediately."
+                  : "Checking your session…"}
+              </span>
+              {slow && <button onClick={sample}>Explore the demo</button>}
+              <progress aria-label="Connecting to Budget Buddy" />
+            </div>
+          )}
           {failure && (
             <button className="text" onClick={reload}>
               Retry connection
@@ -278,12 +299,16 @@ function Auth({ reload, failure }: { reload: () => void; failure: string }) {
                 </small>
               )}
             </div>
-            {message && (
+            {(message || failure) && (
               <p role="alert" className="problem">
-                {message}
+                {message || failure}
               </p>
             )}
-            <button disabled={pending} className="primary" type="submit">
+            <button
+              disabled={pending || connecting}
+              className="primary"
+              type="submit"
+            >
               {pending
                 ? "Connecting securely…"
                 : joining
@@ -319,6 +344,7 @@ function App() {
       reload();
     }
     window.addEventListener("hashchange", route);
+
     function restore(e: PageTransitionEvent) {
       if (e.persisted) reload();
     }
@@ -331,6 +357,7 @@ function App() {
     return () => {
       channel?.close();
       window.removeEventListener("hashchange", route);
+
       window.removeEventListener("pageshow", restore);
     };
   }, []);
@@ -352,7 +379,9 @@ function App() {
         if (!live) return;
         if (!(e instanceof ApiError && e.status === 401))
           fail(
-            "Unable to connect. Please check your connection and try again. The sample dashboard is available.",
+            !navigator.onLine
+              ? "You’re offline. Your workspace will reconnect when the internet returns."
+              : "Your workspace is taking longer than expected. Retry the connection or open the demo.",
           );
         setUser(null);
       });
@@ -362,18 +391,22 @@ function App() {
       live = false;
     };
   }, [demo, revision]);
+  useEffect(() => {
+    if (demo || user || !failure) return;
+    const reconnect = () => {
+      if (!document.hidden && navigator.onLine) reload();
+    };
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
+  }, [demo, user, failure]);
   const loading = (
-    <div className="loading tw:text-center">
+    <div className="loading" role="status">
       <Logo />
-      <p role="status">
-        {slow
-          ? "The server is taking a little longer to wake up. We’ll reconnect automatically. This can take a couple of minutes."
-          : "Opening Budget Buddy…"}
-      </p>
-      {slow && <progress aria-label="Connecting to Budget Buddy" />}
-      <button className="text" onClick={sample}>
-        Explore the demo
-      </button>
+      Opening the sample workspace…
     </div>
   );
   if (demo)
@@ -382,8 +415,15 @@ function App() {
         <Demo />
       </Suspense>
     );
-  if (user === undefined) return loading;
-  if (!user) return <Auth reload={reload} failure={failure} />;
+  if (!user)
+    return (
+      <Auth
+        reload={reload}
+        failure={failure}
+        connecting={user === undefined}
+        slow={slow}
+      />
+    );
   return (
     <Workspace
       user={user}
@@ -397,20 +437,23 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  import.meta.env.VITE_SHOWCASE === "true" ? (
-    <Suspense
-      fallback={
-        <div className="loading" role="status">
-          <Logo />
-          Opening the sample workspace…
-        </div>
-      }
-    >
-      <Demo />
-    </Suspense>
-  ) : recovery ? (
-    <Reset />
-  ) : (
-    <App />
-  ),
+  <>
+    <UpdateNotice />
+    {import.meta.env.VITE_SHOWCASE === "true" ? (
+      <Suspense
+        fallback={
+          <div className="loading" role="status">
+            <Logo />
+            Opening the sample workspace…
+          </div>
+        }
+      >
+        <Demo />
+      </Suspense>
+    ) : recovery ? (
+      <Reset />
+    ) : (
+      <App />
+    )}
+  </>,
 );

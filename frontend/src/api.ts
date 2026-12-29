@@ -66,13 +66,19 @@ export async function request<T>(
 ): Promise<T> {
   // Only safe reads are retried. Never replay credentials or mutations.
   const method = opts.method ?? "GET";
-  const boot = method === "GET" && (path === "/session" || path === "/csrf");
-  const until = Date.now() + (boot ? 180000 : 30000);
+  const canRetry = method === "GET";
+  const until = Date.now() + (canRetry ? 75000 : 30000);
   let response: Response;
   for (let attempt = 0; ; attempt++) {
+    if (!navigator.onLine)
+      throw new ApiError(
+        0,
+        "You’re offline. Reconnect to open your workspace.",
+      );
+
     try {
       const timeout = AbortSignal.timeout(
-        Math.max(1, Math.min(30000, until - Date.now())),
+        Math.max(1, Math.min(canRetry ? 15000 : 30000, until - Date.now())),
       );
       response = await fetch("/api/v1" + path, {
         credentials: "same-origin",
@@ -81,7 +87,7 @@ export async function request<T>(
         signal: opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout,
       });
       if (
-        !boot ||
+        !canRetry ||
         (![502, 503, 504].includes(response.status) &&
           !(
             response.ok &&
@@ -92,12 +98,10 @@ export async function request<T>(
       await response.body?.cancel();
     } catch (e) {
       if (opts.signal?.aborted) throw e;
-      if (!boot)
+      if (!canRetry)
         throw new ApiError(
           0,
-          method === "GET"
-            ? "Could not load your workspace. Check your connection and retry."
-            : "The server didn’t confirm this request. Check your workspace before trying again.",
+          "The server didn’t confirm this request. Check your workspace before trying again.",
         );
     }
     if (!navigator.onLine)
@@ -105,13 +109,16 @@ export async function request<T>(
         0,
         "You’re offline. Reconnect to open your workspace.",
       );
-    if (Date.now() >= until || attempt >= 20)
+    if (Date.now() >= until || attempt >= 12)
       throw new ApiError(
         503,
         "The server is taking longer than usual. Please retry the connection.",
       );
     await new Promise((resolve) =>
-      setTimeout(resolve, Math.min(8000, 1500 * (attempt + 1))),
+      setTimeout(
+        resolve,
+        Math.max(0, Math.min(until - Date.now(), 6500, 1000 * (attempt + 1))),
+      ),
     );
     opts.signal?.throwIfAborted();
   }
@@ -129,12 +136,13 @@ export async function request<T>(
 }
 export const session = (signal?: AbortSignal) =>
   request<Session>("/session", { signal });
-export const overview = (id: string, month: string) =>
+export const overview = (id: string, month: string, signal?: AbortSignal) =>
   request<Overview>(
     "/workspaces/" +
       id +
       "/overview" +
       (month ? "?month=" + encodeURIComponent(month) : ""),
+    { signal },
   );
 
 export async function submit(path: string, body: object, key?: string) {

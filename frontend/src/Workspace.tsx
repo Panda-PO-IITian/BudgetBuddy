@@ -109,8 +109,11 @@ function SpaceView({
   const [example, preview] = useState<Example>();
   const [data, setData] = useState<Overview>();
   const [error, fail] = useState("");
+  const [waiting, setWaiting] = useState(false),
+    [offline, setOffline] = useState(!navigator.onLine);
+
   const [page, setPage] = useState(settings ? 8 : 0);
-  const { menu, toggle, railClass, restorer, heading, close } = useNavigation();
+  const { menu, toggle, railClass, heading, close } = useNavigation();
   const [action, open] = useState<Action | null>(null),
     [hide, mask] = useState(false);
   const [rev, refresh] = useState(0),
@@ -131,7 +134,9 @@ function SpaceView({
       return;
     }
     let live = true;
-    overview(wid, month)
+    const ac = new AbortController();
+    const timer = window.setTimeout(() => setWaiting(true), 1800);
+    overview(wid, month, ac.signal)
       .then((summary) => {
         if (live) {
           setData(summary);
@@ -144,19 +149,43 @@ function SpaceView({
           reload();
           return;
         }
-        setData(undefined);
+        if (e.status !== 0 && e.status !== 503) setData(undefined);
         fail(e.message);
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (live) setWaiting(false);
       });
     return () => {
+      clearTimeout(timer);
+      ac.abort();
       live = false;
     };
   }, [wid, rev, month]);
   useEffect(() => {
+    let last = Date.now();
     const check = () => {
-      if (document.visibilityState === "visible") refresh((r) => r + 1);
+      if (document.hidden || !navigator.onLine) return;
+      last = Date.now();
+      refresh((r) => r + 1);
     };
+    const resume = () => {
+      if (Date.now() - last > 60000) check();
+    };
+    const network = () => {
+      setOffline(!navigator.onLine);
+      check();
+    };
+    window.addEventListener("online", network);
+    window.addEventListener("offline", network);
+    window.addEventListener("focus", resume);
     document.addEventListener("visibilitychange", check);
-    return () => document.removeEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("online", network);
+      window.removeEventListener("offline", network);
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", check);
+    };
   }, []);
   const [dirty, setDirty] = useState(false);
   const leavePlan = () =>
@@ -232,7 +261,6 @@ function SpaceView({
           aria-label="Close menu"
         />
       )}
-      {restorer}
       <aside
         id="sideNav"
         aria-label="Workspace navigation"
@@ -344,9 +372,20 @@ function SpaceView({
             </div>
           )}
         </header>
-        {error && (
+        {(offline || waiting) && (
+          <div className="connectionHint" role="status">
+            <span>
+              {offline
+                ? "Offline. We’ll reconnect when you’re back online."
+                : "Reconnecting to your workspace…"}{" "}
+              {data ? "Showing the last loaded balances." : ""}
+            </span>
+            {!offline && <progress aria-label="Refreshing balances" />}
+          </div>
+        )}
+        {error && !offline && !waiting && (
           <div className="problem" role="alert">
-            {error} <button onClick={reload}>Retry</button>
+            {error} <button onClick={() => refresh((r) => r + 1)}>Retry</button>
           </div>
         )}
         {saved && (
@@ -354,7 +393,7 @@ function SpaceView({
             {saved}
           </div>
         )}
-        {!data && !error && <p>Loading balances…</p>}
+        {!data && !error && !offline && !waiting && <p>Loading balances…</p>}
         {data && (
           <div className="grid">
             {page === 0 && (

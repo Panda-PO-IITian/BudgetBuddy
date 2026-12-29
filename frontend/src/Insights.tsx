@@ -55,7 +55,7 @@ type Trends = {
     trials: number;
   };
 };
-type Peer = {
+export type Peer = {
   month: string;
   count: number | null;
   suppressed: boolean;
@@ -916,21 +916,27 @@ function BenchTable({ peer }: { peer: Peer }) {
     </>
   );
 }
-function Compare({
+export function Compare({
   state,
-  data,
-  onJoin,
   groups,
   months,
-  path,
-  report,
-  tell,
-}: Pick<Panel, "path" | "report" | "tell" | "data"> & {
-  state: State;
-  onJoin: (i: number) => void;
+  account,
+  example,
+  periodIndex = 5,
+}: {
+  state: Pick<State, "sizes" | "contributed">;
   groups: string[];
   months: Month[];
-}) {
+  periodIndex?: number;
+} & (
+  | {
+      account: Pick<Panel, "path" | "report" | "tell" | "data"> & {
+        onJoin: (i: number) => void;
+      };
+      example?: never;
+    }
+  | { account?: never; example: (index: number, people: number) => Peer }
+)) {
   const [group, choose] = useState(0),
     [mode, setMode] = useState(0),
     [people, setPeople] = useState(1),
@@ -938,13 +944,15 @@ function Compare({
     [peer, show] = useState<Peer>(),
     [busy, wait] = useState(false);
   const real = mode === 2,
-    month = months[5].period;
+    month = months[periodIndex].period;
   function clear() {
     show(undefined);
     agree(false);
-    tell("");
+    account?.tell("");
   }
   async function participate(join: boolean) {
+    if (!account) return;
+    const { path, report, tell, onJoin } = account;
     wait(true);
     clear();
     try {
@@ -962,6 +970,11 @@ function Compare({
     }
   }
   async function load() {
+    if (example) {
+      show(example(group, people));
+      return;
+    }
+    const { path, report, tell } = account;
     wait(true);
     tell("");
     show(undefined);
@@ -980,8 +993,8 @@ function Compare({
       wait(false);
     }
   }
-  const [first, setFirst] = useState(4),
-    [second, setSecond] = useState(5);
+  const [first, setFirst] = useState(Math.max(0, periodIndex - 1)),
+    [second, setSecond] = useState(Math.max(1, periodIndex));
   const before = months[first].totals,
     after = months[second].totals;
   const names = Array.from(
@@ -997,23 +1010,25 @@ function Compare({
     <section className="card ixPanel">
       <h2>Category comparison</h2>
       <div className="compareButtons">
-        {["My spending", "Example groups", "Community"].map((label, i) => (
-          <button
-            key={i}
-            disabled={busy}
-            aria-pressed={i === mode}
-            onClick={() => {
-              setMode(i);
-              clear();
-              if (i === 2 && state.sizes[group] > 1) {
-                choose(0);
-                setPeople(1);
-              }
-            }}
-          >
-            {label}
-          </button>
-        ))}
+        {["My spending", "Example groups", "Community"]
+          .slice(0, account ? 3 : 2)
+          .map((label, i) => (
+            <button
+              key={i}
+              disabled={busy}
+              aria-pressed={i === mode}
+              onClick={() => {
+                setMode(i);
+                clear();
+                if (i === 2 && state.sizes[group] > 1) {
+                  choose(0);
+                  setPeople(1);
+                }
+              }}
+            >
+              {label}
+            </button>
+          ))}
       </div>
       {mode === 0 ? (
         <>
@@ -1155,7 +1170,7 @@ function Compare({
                 <BenchTable peer={peer} />
               </>
             ))}
-          {real && (
+          {real && account && (
             <div className="contribute">
               <h3>Optional contribution</h3>
               <p>
@@ -1180,7 +1195,7 @@ function Compare({
                     Withdraw contribution
                   </button>
                 </>
-              ) : !data.workspace.household && people === 1 ? (
+              ) : !account.data.workspace.household && people === 1 ? (
                 <>
                   <label className="peerConsent">
                     <input
@@ -1402,9 +1417,11 @@ export default function Insights({ data, changed, expired }: Props) {
       {tab === 2 && <Recurring {...props} pattern={pattern} />}
       {tab === 3 && state && (
         <Compare
-          {...props}
+          account={{
+            ...props,
+            onJoin: (i) => load({ ...state, contributed: i }),
+          }}
           state={state}
-          onJoin={(i) => load({ ...state, contributed: i })}
           groups={state.groups}
           months={state.history.months}
         />

@@ -155,4 +155,4 @@ The production build generates a service worker from a fixed list of public file
 
 Flyway V8 copies older custom transaction categories into the active label list once. The active list is stored separately from ledger history. Removal requires write access and is blocked for active schedules and current category budgets. Edits can retain the label originally recorded. Import suggestions only use active labels. Built-in options stay available and Other comes last.
 
-The sidebar preference stays in browser storage. Ask Buddy shows English answers. Personal month comparisons are the default. See the [comparison data model](Phase-5.md#compare-and-export) for participation and release rules.
+The desktop sidebar is fixed. Only the small-screen drawer can be toggled. Ask Buddy shows English answers. Personal month comparisons are the default. See the [comparison data model](Phase-5.md#compare-and-export) for participation and release rules.

@@ -1,3 +1,6 @@
+import { Compare, type Peer } from "./Insights";
+import examples from "./examples";
+import { confirmAction } from "./confirm";
 import MoneyTools from "./MoneyTools";
 import { useNavigation } from "./Navigation";
 import { Install } from "./Install";
@@ -37,6 +40,10 @@ import {
   Eye,
   EyeOff,
   Calculator,
+  Tags,
+  ChartColumn,
+  Tag,
+  Pencil,
   Coins,
 } from "lucide-react";
 import { Logo, Valley, Bike } from "./art";
@@ -44,8 +51,34 @@ import { due, eta, project, totals, categoryExpenses, capacity } from "./math";
 
 const money = (v: number) =>
   (v < 0 ? "−" : "") + "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN");
-const cat = ["Housing", "Food", "Transport", "Shopping", "Other"];
-const colors = ["#0e7964", "#ffb855", "#9b92f6", "#58bcba", "#e1e6eb"];
+const fixed = [
+  "Housing",
+  "Food",
+  "Transport",
+  "Shopping",
+  "Health",
+  "Education",
+];
+const sources = ["Salary", "Freelance", "Pocket money"];
+const defaultLimits = new Map([
+  ["Housing", 16000],
+  ["Food", 10000],
+  ["Transport", 6000],
+  ["Shopping", 5000],
+  ["Other", 4000],
+]);
+
+const colors = [
+  "#0e7964",
+  "#ffb855",
+  "#9b92f6",
+  "#58bcba",
+  "#dd8582",
+  "#658dc4",
+  "#b7bfd0",
+  "#d5a7dc",
+  "#b3bd5d",
+];
 const glyphs = [House, Utensils, Bus, ShoppingBag, ReceiptText];
 const accounts = ["Bank", "Cash"];
 const months = [
@@ -112,6 +145,8 @@ const pages = [
   "Savings goals",
   "Investments",
   "Money planner",
+  "Categories",
+  "Insights",
 ];
 const navIcons = [
   LayoutDashboard,
@@ -120,6 +155,8 @@ const navIcons = [
   Target,
   ChartNoAxesCombined,
   Calculator,
+  Tags,
+  ChartColumn,
 ];
 const toTime = (v: number | null) =>
   v === null
@@ -170,10 +207,22 @@ function Field({
     </label>
   );
 }
-function NewRow({ m, save }: { m: number; save: (r: Row) => void }) {
-  const [kind, K] = useState("Expense"),
-    [amount, A] = useState(0),
-    [account, W] = useState("Bank"),
+function NewRow({
+  m,
+  save,
+  entry,
+  expense,
+  income,
+}: {
+  m: number;
+  save: (r: Row) => void;
+  entry?: Row;
+  expense: string[];
+  income: string[];
+}) {
+  const [kind, K] = useState(entry?.kind ?? "Expense"),
+    [amount, A] = useState(entry?.amount ?? 0),
+    [account, W] = useState(entry?.account ?? "Bank"),
     [err, E] = useState("");
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -184,7 +233,7 @@ function NewRow({ m, save }: { m: number; save: (r: Row) => void }) {
     save({
       kind,
       name,
-      id: Date.now(),
+      id: entry?.id ?? Date.now(),
       month: m,
       amount,
       category,
@@ -227,10 +276,16 @@ function NewRow({ m, save }: { m: number; save: (r: Row) => void }) {
         ) : (
           <label>
             {kind === "Income" ? "Source" : "Category"}
-            <select name="category" key={kind}>
-              {(kind === "Income"
-                ? ["Salary", "Freelance", "Pocket money", "Other"]
-                : ["Food", "Transport", "Housing", "Shopping", "Other"]
+            <select
+              name="category"
+              key={kind}
+              defaultValue={entry?.kind === kind ? entry.category : undefined}
+            >
+              {Array.from(
+                new Set([
+                  ...(kind === "Income" ? income : expense),
+                  ...(entry?.kind === kind ? [entry.category] : []),
+                ]),
               ).map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -250,7 +305,7 @@ function NewRow({ m, save }: { m: number; save: (r: Row) => void }) {
           required
           name="day"
           type="number"
-          defaultValue={28}
+          defaultValue={entry?.day ?? 28}
           min={1}
           max={new Date(2026, 7 + m, 0).getDate()}
         />
@@ -259,6 +314,7 @@ function NewRow({ m, save }: { m: number; save: (r: Row) => void }) {
         Description (optional)
         <input
           name="note"
+          defaultValue={entry?.name}
           maxLength={50}
           placeholder={
             kind === "Transfer" ? "ATM withdrawal" : "What was this for?"
@@ -422,9 +478,11 @@ function Trend({ data }: { data: ReturnType<typeof totals>[] }) {
   );
 }
 function Spending({
+  cat,
   values,
   show,
 }: {
+  cat: string[];
   values: number[];
   show: (s: string) => void;
 }) {
@@ -462,7 +520,7 @@ function Spending({
                 <circle
                   key={i}
                   strokeWidth="16"
-                  stroke={colors[i]}
+                  stroke={colors[i % colors.length]}
                   fill="none"
                   cx="64"
                   cy="64"
@@ -481,24 +539,32 @@ function Spending({
           </div>
         </div>
         <div className="slist">
-          {cat.map((c, i) => (
-            <button key={c} onClick={() => show(c)}>
-              <i style={{ background: colors[i] }} />
-              {c}
-              <b>{sum ? +((values[i] * 100) / sum).toFixed(1) : 0}%</b>
-            </button>
-          ))}
+          {!sum && <p className="note">No spending this month.</p>}
+          {cat.map(
+            (c, i) =>
+              values[i] > 0 && (
+                <button key={c} onClick={() => show(c)}>
+                  <i style={{ background: colors[i % colors.length] }} />
+                  {c}
+                  <b>{sum ? +((values[i] * 100) / sum).toFixed(1) : 0}%</b>
+                </button>
+              ),
+          )}
         </div>
       </div>
     </section>
   );
 }
 function History({
+  edit,
+  cat,
   rows,
   view,
   del,
 }: {
   rows: Row[];
+  cat: string[];
+  edit?: (id: number) => void;
   view?: () => void;
   del?: (id: number) => void;
 }) {
@@ -515,23 +581,35 @@ function History({
         )}
       </div>
       {rows.map((r) => {
-        let i = cat.indexOf(r.category),
+        let i = r.kind === "Expense" ? cat.indexOf(r.category) : -1,
           I =
             i < 0
               ? r.kind === "Transfer"
                 ? ArrowLeftRight
                 : BriefcaseBusiness
-              : glyphs[i];
+              : (glyphs[i] ?? ReceiptText);
         return (
           <div className="transaction" key={r.id}>
             <span
               className="round"
-              style={{ background: (colors[i] || "#139173") + "20" }}
+              style={{
+                background: (colors[i % colors.length] || "#139173") + "20",
+              }}
             >
               <I size={18} />
             </span>
             <div>
-              <strong>{r.name}</strong>
+              {edit ? (
+                <button
+                  className="demoEdit"
+                  aria-label={"Edit " + r.name}
+                  onClick={() => edit(r.id)}
+                >
+                  <strong>{r.name}</strong> <Pencil size={13} />
+                </button>
+              ) : (
+                <strong>{r.name}</strong>
+              )}
               <small>
                 {r.category} · {r.account}
                 {r.kind === "Transfer"
@@ -800,7 +878,6 @@ export default function Demo() {
     menu,
     toggle: U,
     railClass,
-    restorer,
     heading,
     close: closeNav,
   } = useNavigation();
@@ -813,7 +890,14 @@ export default function Demo() {
     [hide, H] = useState(false);
   const [goal, G] = useState(200000),
     [saved, S] = useState(100000),
-    [limits, L] = useState([16000, 10000, 6000, 5000, 4000]),
+    [caps, L] = useState(defaultLimits),
+    [labels, custom] = useState<{ Expense: string[]; Income: string[] }>({
+      Expense: [],
+      Income: [],
+    }),
+    [questionText, typeQuestion] = useState(""),
+    [reply, respond] = useState(""),
+    [labelError, problem] = useState(""),
     [ask, A] = useState(0),
     [selected, V] = useState(0);
   function go(i: number, f = "All") {
@@ -831,6 +915,19 @@ export default function Demo() {
   const current = rows
     .filter((r) => r.month === m)
     .sort((a, b) => b.day - a.day || b.id - a.id);
+  const expense = [...fixed, ...labels.Expense, "Other"],
+    incomeLabels = [...sources, ...labels.Income, "Other"];
+  const cat = Array.from(
+    new Set([
+      ...fixed,
+      ...labels.Expense,
+      ...current
+        .filter((r) => r.kind === "Expense" && r.category !== "Other")
+        .map((r) => r.category),
+      "Other",
+    ]),
+  );
+  const limits = cat.map((c) => caps.get(c) ?? 0);
   const amounts = cat.map((c) => categoryExpenses(current, c));
   const pct = goal ? Math.min(100, Math.floor((100 * saved) / goal)) : 0;
   function acc(a: string) {
@@ -886,19 +983,85 @@ export default function Demo() {
         money(due(goal, saved, 0, 12)) +
         " each month without interest. Open Savings goals to compare with your recent history.",
   ];
+  function askSample() {
+    const text = questionText.trim().toLowerCase();
+    const match = cat.findIndex((c) => text.includes(c.toLowerCase()));
+    let answer = "",
+      tab = 0;
+    if (
+      /\b(last|previous|next) month|\b(july|august|september|october|november|december)\b/.test(
+        text,
+      )
+    )
+      answer =
+        "Choose the month in the top bar before asking. I’m looking at " +
+        today(m) +
+        ".";
+    else if (/\b(delete|change|remove|add|edit)\b/.test(text))
+      answer = "I can only read sample data. Open Transactions to change it.";
+    else if (match >= 0) {
+      const gap = limits[match] - amounts[match];
+      tab = 1;
+      answer =
+        cat[match] +
+        " spending in " +
+        today(m) +
+        " is " +
+        money(amounts[match]) +
+        ". " +
+        (limits[match]
+          ? money(Math.abs(gap)) +
+            (gap < 0 ? " over budget." : " left in the budget.")
+          : "No category limit set.");
+    } else if (/goal|motorcycle|bike|target/.test(text)) {
+      tab = 2;
+      answer = answers[2];
+    } else if (/biggest|most|largest|highest/.test(text)) {
+      tab = 1;
+      answer = answers[1];
+    } else if (/balance|bank|cash/.test(text))
+      answer =
+        "At the end of " +
+        today(m) +
+        ", Bank holds " +
+        money(acc("Bank")) +
+        " and Cash holds " +
+        money(acc("Cash")) +
+        ".";
+    else if (/budget|limit/.test(text)) {
+      tab = 1;
+      const over = cat.filter(
+        (_, i) => limits[i] > 0 && amounts[i] > limits[i],
+      );
+      answer = over.length
+        ? "Over budget this month in " + over.join(", ") + "."
+        : "All categories with a limit are within budget.";
+    } else if (/save|saving|spend|spent|income|expense|earn|salary/.test(text))
+      answer = answers[0];
+    else
+      answer =
+        "Try asking “How much did I spend on food?” or “What’s my bank balance?”";
+    A(tab);
+    respond(answer);
+  }
   const reset = () => {
     T(initial);
     M(5);
     S(100000);
     G(200000);
-    L([16000, 10000, 6000, 5000, 4000]);
+    L(defaultLimits);
+    custom({ Expense: [], Income: [] });
     H(false);
     A(0);
     go(0);
     location.reload();
   };
   const close = () => O("");
-  const question = () => O("Ask Buddy");
+  const question = () => {
+    typeQuestion("");
+    respond("");
+    O("Ask Buddy");
+  };
   return (
     <>
       <div className="mobile">
@@ -927,12 +1090,12 @@ export default function Demo() {
           onClick={closeNav}
         />
       )}
-      {restorer}
       <aside id="sideNav" aria-label="Sample navigation" className={railClass}>
         {heading}
         <div className="overline">Workspace</div>
         <nav>
-          {pages.map((page, i) => {
+          {[0, 1, 2, 6, 3, 5, 4, 7].map((i) => {
+            const page = pages[i];
             const I = navIcons[i];
             return (
               <button
@@ -945,18 +1108,16 @@ export default function Demo() {
               </button>
             );
           })}
+          <button
+            onClick={() => {
+              U(false);
+              question();
+            }}
+          >
+            <Sparkles />
+            Ask Buddy
+          </button>
         </nav>
-        <div className="overline">Assistant</div>
-        <button
-          className="ask"
-          onClick={() => {
-            U(false);
-            question();
-          }}
-        >
-          <Sparkles />
-          Ask Buddy{" "}
-        </button>
         <div className="sideEnd">
           {import.meta.env.VITE_SHOWCASE === "true" ? (
             <>
@@ -1104,9 +1265,13 @@ export default function Demo() {
               </div>
             </section>
             <Trend data={data} />
-            <Spending values={amounts} show={(f) => go(1, f)} />
+            <Spending cat={cat} values={amounts} show={(f) => go(1, f)} />
             <div className="wide">
-              <History rows={current.slice(0, 4)} view={() => go(1)} />
+              <History
+                cat={cat}
+                rows={current.slice(0, 4)}
+                view={() => go(1)}
+              />
             </div>
           </div>
         )}
@@ -1145,6 +1310,11 @@ export default function Demo() {
               </select>
             </div>
             <History
+              cat={cat}
+              edit={(id) => {
+                V(id);
+                O("Edit transaction");
+              }}
               rows={current.filter(
                 (r) =>
                   (filter === "All" ||
@@ -1166,6 +1336,71 @@ export default function Demo() {
             </p>
           </div>
         )}
+        {p === 6 && (
+          <div className="pair labelCards">
+            {(["Expense", "Income"] as const).map((kind) => {
+              const add = kind === "Income" ? "Add source" : "Add category";
+              return (
+                <section className="card stack" key={kind}>
+                  <div className="line">
+                    <h2>
+                      {kind === "Expense"
+                        ? "Expense categories"
+                        : "Income sources"}
+                    </h2>
+                    <button
+                      className="text"
+                      onClick={() => {
+                        problem("");
+                        O(add);
+                      }}
+                    >
+                      <Plus size={15} />
+                      {add}
+                    </button>
+                  </div>
+                  <div className="labels">
+                    {(kind === "Income" ? incomeLabels : expense).map((c) => (
+                      <span key={c}>
+                        <Tag size={14} />
+                        {c}
+                        {labels[kind].includes(c) && (
+                          <button
+                            aria-label={"Remove " + c}
+                            onClick={async () => {
+                              if (
+                                await confirmAction(
+                                  "Remove " + c + "?",
+                                  "Existing sample entries will keep this label.",
+                                  "Remove",
+                                  "Cancel",
+                                  true,
+                                )
+                              ) {
+                                custom({
+                                  ...labels,
+                                  [kind]: labels[kind].filter(
+                                    (label) => label !== c,
+                                  ),
+                                });
+                              }
+                            }}
+                          >
+                            <X size={16} />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="note">
+                    New labels are available across all six sample months.
+                  </p>
+                </section>
+              );
+            })}
+          </div>
+        )}
+        {p === 7 && <DemoInsights rows={rows} month={m} key={m} />}
         {p === 2 && (
           <section className="card stack">
             <h2>Monthly category limits</h2>
@@ -1180,7 +1415,7 @@ export default function Demo() {
                         width:
                           Math.min(
                             100,
-                            (amounts[i] * 100) / Math.max(limits[i], 1),
+                            (amounts[i] * 100) / (limits[i] || Infinity),
                           ) + "%",
                         background:
                           limits[i] < amounts[i] ? "#d3653f" : "#0b8067",
@@ -1189,14 +1424,16 @@ export default function Demo() {
                   </div>
                   <small>
                     {money(amounts[i])} spent ·{" "}
-                    {money(Math.abs(limits[i] - amounts[i]))}{" "}
-                    {limits[i] < amounts[i] ? "over" : "left"}
+                    {limits[i]
+                      ? money(Math.abs(limits[i] - amounts[i])) +
+                        (limits[i] < amounts[i] ? " over" : " left")
+                      : "No limit set"}
                   </small>
                 </div>
                 <Field
                   name="Limit (₹)"
                   value={limits[i]}
-                  set={(v) => L(limits.map((a, j) => (j === i ? v : a)))}
+                  set={(v) => L(new Map(caps).set(c, v))}
                 />
               </div>
             ))}
@@ -1208,6 +1445,7 @@ export default function Demo() {
         {p === 4 && <Invest />}
         {p === 5 && (
           <MoneyTools
+            key={m}
             cash={accounts.reduce((n, a) => n + acc(a), 0)}
             goals={saved}
             reserve={0}
@@ -1221,11 +1459,55 @@ export default function Demo() {
       </main>
       {modal && (
         <Dialog title={modal} close={close}>
-          {modal === "Add transaction" ? (
+          {modal === "Add category" || modal === "Add source" ? (
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = String(
+                  new FormData(e.currentTarget).get("name") ?? "",
+                )
+                  .trim()
+                  .replace(/\s+/g, " ");
+                const kind = modal === "Add source" ? "Income" : "Expense";
+                if (
+                  !name ||
+                  [
+                    ...(kind === "Expense" ? expense : incomeLabels),
+                    "All",
+                    "Expense",
+                    "Income",
+                    "Transfer",
+                  ].some((c) => c.toLowerCase() === name.toLowerCase())
+                )
+                  return problem("Use a new, distinct name.");
+                custom({ ...labels, [kind]: [...labels[kind], name] });
+                close();
+              }}
+            >
+              <label>
+                {modal === "Add source" ? "Income source" : "Expense category"}
+                <input name="name" required maxLength={32} />
+              </label>
+              {labelError && <p role="alert">{labelError}</p>}
+              <button className="primary">Save label</button>
+            </form>
+          ) : modal === "Add transaction" || modal === "Edit transaction" ? (
             <NewRow
               m={m}
+              expense={["Food", ...expense.filter((c) => c !== "Food")]}
+              income={incomeLabels}
+              entry={
+                modal === "Edit transaction"
+                  ? rows.find((r) => r.id === selected)
+                  : undefined
+              }
               save={(r) => {
-                T([...rows, r]);
+                T(
+                  modal === "Edit transaction"
+                    ? rows.map((item) => (item.id === selected ? r : item))
+                    : [...rows, r],
+                );
                 close();
                 go(1);
               }}
@@ -1233,20 +1515,44 @@ export default function Demo() {
           ) : modal === "Ask Buddy" ? (
             <div className="stack">
               <p className="note">
-                Answers use the sample data. Sign in to type your own question.
+                Ask about this sample month’s income, spending, budgets, account
+                balances or savings goal.
               </p>
+              <form
+                className="demoQuestion"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  askSample();
+                }}
+              >
+                <label>
+                  Your question
+                  <input
+                    value={questionText}
+                    maxLength={180}
+                    placeholder="How much did I spend on food?"
+                    required
+                    onChange={(e) => typeQuestion(e.target.value)}
+                  />
+                </label>
+                <button className="primary">Ask</button>
+              </form>
               {suggestions.map((s, i) => (
                 <button
                   key={s}
                   className={"prompt " + (ask === i ? "chosen" : "")}
-                  onClick={() => A(i)}
+                  onClick={() => {
+                    A(i);
+                    respond("");
+                    typeQuestion("");
+                  }}
                 >
                   {s}
                   <ChevronRight size={16} />
                 </button>
               ))}
               <div className="callout" lang="en" aria-live="polite">
-                {answers[ask]}
+                {reply || answers[ask]}
               </div>
               <button className="primary" onClick={() => go([1, 2, 3][ask])}>
                 {"Open " + pages[[1, 2, 3][ask]].toLowerCase()}{" "}
@@ -1268,8 +1574,8 @@ export default function Demo() {
               {import.meta.env.VITE_SHOWCASE === "true" && (
                 <p>
                   The full version includes household accounts, statement
-                  imports, PDF and Excel reports, and custom questions. Open
-                  Full project for the setup guide.
+                  imports, PDF and Excel reports, and more assistant topics.
+                  Open Full project for the setup guide.
                 </p>
               )}
               <button className="primary" onClick={close}>
@@ -1298,5 +1604,154 @@ export default function Demo() {
         </Dialog>
       )}
     </>
+  );
+}
+
+function DemoInsights({ rows, month }: { rows: Row[]; month: number }) {
+  const [tab, select] = useState("Compare");
+  const details = months.map((_, i) => {
+    const items = rows.filter((r) => r.month === i && r.kind !== "Transfer");
+    const { income, spent, net } = totals(items);
+    const categories = Object.fromEntries(
+      [
+        ...new Set(
+          items.filter((r) => r.kind === "Expense").map((r) => r.category),
+        ),
+      ].map((c) => [c, categoryExpenses(items, c)]),
+    );
+    return {
+      period: "2026-" + String(7 + i).padStart(2, "0"),
+      totals: {
+        income,
+        net: spent,
+        savings: net,
+        categories,
+        records: items.length,
+      },
+    };
+  });
+  const current = details[month].totals;
+  function example(index: number, people: number): Peer {
+    const g = examples[index],
+      values = new Map<string, number>();
+    for (const [label, value] of Object.entries(current.categories)) {
+      const key =
+        g.rows.find(
+          (c) =>
+            c.category !== "Total" &&
+            c.category.toLowerCase() === label.toLowerCase(),
+        )?.category ?? "Other";
+      values.set(key, (values.get(key) ?? 0) + value);
+    }
+    values.set("Total", current.net);
+    return {
+      month: details[month].period,
+      count: g.count || null,
+      suppressed: !g.count,
+      categories: g.rows.map((row) => {
+        const value = values.get(row.category) ?? 0;
+        return {
+          ...row,
+          mine: current.records
+            ? Math.round((100 * value) / people) / 100
+            : null,
+          mineShare: current.income
+            ? Math.round((10000 * value) / current.income) / 100
+            : null,
+        };
+      }),
+    };
+  }
+  function download() {
+    const csv = [
+      "Month,Income (INR),Spending (INR),Savings (INR)",
+      ...details.map(({ period, totals: t }) =>
+        [period, t.income, t.net, t.savings].join(","),
+      ),
+    ].join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    link.download = "budget-buddy-sample.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  const data = months
+    .slice(0, month + 1)
+    .map((_, i) => totals(rows.filter((r) => r.month === i)));
+  return (
+    <div className="stack">
+      <div className="compareButtons">
+        {["Trends", "Compare", "Reports"].map((name) => (
+          <button
+            key={name}
+            aria-pressed={tab === name}
+            onClick={() => select(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {tab === "Compare" ? (
+        <Compare
+          state={{ sizes: examples.map((g) => g.people), contributed: -1 }}
+          groups={examples.map((g) => g.name)}
+          months={details}
+          example={example}
+          periodIndex={month}
+        />
+      ) : tab === "Trends" ? (
+        <>
+          <Trend data={data} />
+          <section className="card stack">
+            <h2>Monthly snapshot</h2>
+            <p>
+              In {today(month)}, spending was {money(current.net)}.{" "}
+              {month
+                ? money(Math.abs(current.net - data[month - 1].spent)) +
+                  (current.net >= data[month - 1].spent
+                    ? " more than "
+                    : " less than ") +
+                  months[month - 1] +
+                  "."
+                : ""}
+            </p>
+            <p>
+              {current.income
+                ? "You saved " +
+                  ((current.savings * 100) / current.income).toFixed(1) +
+                  "% of your income."
+                : "No income recorded."}
+            </p>
+            <p>
+              Average monthly spending through {months[month]} was{" "}
+              {money(data.reduce((sum, t) => sum + t.spent, 0) / data.length)}.
+            </p>
+          </section>
+        </>
+      ) : (
+        <section className="card stack">
+          <h2>Sample cash flow</h2>
+          <div className="ixPeer">
+            <b>Month</b>
+            <b>Income</b>
+            <b>Spent</b>
+            <b>Saved</b>
+          </div>
+          {details.map(({ period, totals: t }, i) => (
+            <div className="ixPeer" key={period}>
+              <span>{months[i].slice(0, 3)}</span>
+              <span>{money(t.income)}</span>
+              <span>{money(t.net)}</span>
+              <span>{money(t.savings)}</span>
+            </div>
+          ))}
+          <button className="primary" onClick={download}>
+            Download sample CSV
+          </button>
+        </section>
+      )}
+    </div>
   );
 }

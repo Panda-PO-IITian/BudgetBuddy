@@ -106,6 +106,9 @@ test("slow startup, keyboard navigation and retry after lost save response", asy
   );
   await page.goto("/");
   await expect(page.getByText(/server is taking/)).toBeVisible();
+  await expect(btn(page, "Sign in to Budget Buddy")).toBeDisabled();
+  await expect(btn(page, "Explore the demo")).toBeEnabled();
+  await expect(btn(page, "Sign in to Budget Buddy")).toBeEnabled();
   await expect(btn(page, "Create account")).toBeVisible();
   await create(page, "Jaya");
   await narrow(page);

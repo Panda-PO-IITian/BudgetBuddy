@@ -25,18 +25,27 @@ writeFileSync(
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(nameKey);
  await cache.addAll(publicFiles.map(url=>new Request(url,{credentials:'omit',cache:'reload'})));
+ await self.skipWaiting();
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('budgetbuddy-shell-')&&key!==nameKey)await caches.delete(key);
  await self.clients.claim();
 })()));
+self.addEventListener('message',event=>{
+ if(event.data==='bb-version')event.source?.postMessage({type:'bb-version',files:publicFiles});
+});
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
- if(request.method!=='GET'||url.origin!==self.location.origin||url.search||!publicFiles.includes(url.pathname))return;
+ if(request.method!=='GET'||url.origin!==self.location.origin||!publicFiles.includes(url.pathname))return;
  if(request.mode==='navigate'&&url.pathname==='/'){
-   event.respondWith(fetch(request).then(r=>r.ok?r:Promise.reject()).catch(()=>caches.open(nameKey).then(c=>c.match('/'))));
+   event.respondWith((async()=>{
+    const backup=await caches.open(nameKey).then(c=>c.match('/'));
+    const online=fetch(request,{cache:'no-store'}).then(r=>r.ok||!backup?r:backup).catch(()=>backup||Response.error());
+    return backup?Promise.race([online,new Promise(resolve=>setTimeout(()=>resolve(backup),4000))]):online;
+   })());
    return;
  }
+ if(url.search)return;
  event.respondWith(caches.open(nameKey).then(cache=>cache.match(url.pathname)).then(hit=>hit||fetch(request)));
 });
 `,

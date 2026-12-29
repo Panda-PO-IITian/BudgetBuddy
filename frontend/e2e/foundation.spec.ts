@@ -71,6 +71,14 @@ test("private account persists after reload and sign-in and adapts to phone", as
   await login();
   await expect(page.getByText("No transactions this month")).toBeVisible();
   await expect(page.getByText("My motorcycle")).toHaveCount(0);
+  await page.context().setOffline(true);
+  await expect(page.getByText(/Offline. We’ll reconnect/)).toBeVisible();
+  const resumed = page.waitForResponse(
+    (r) => r.url().includes("/overview") && r.status() === 200,
+  );
+  await page.context().setOffline(false);
+  await resumed;
+  await expect(page.getByText(/Offline. We’ll reconnect/)).toHaveCount(0);
   for (const [kind, amount, note] of [
     ["Income", "30000", "Monthly salary"],
     ["Expense", "500.25", "Groceries"],
@@ -154,10 +162,9 @@ test("cash, category limits, transfers, edits, refunds and audit history", async
   await expect(page.getByText("₹5,000", { exact: true }).first()).toBeVisible();
   await click("Categories");
   await expect(button(page, "Sample dashboard")).toHaveCount(0);
-  await click("Hide sidebar");
-  await expect(button(page, "Show sidebar")).toBeVisible();
-  await capture(page, "collapsed");
-  await click("Show sidebar");
+  await expect(button(page, "Hide sidebar")).toHaveCount(0);
+  await expect(button(page, "Show sidebar")).toHaveCount(0);
+  await expect(page.locator("aside")).toBeVisible();
   await click("Add source");
   await fill("Income source", "Bet");
   await click("Save label");
@@ -670,4 +677,70 @@ test("Ask Buddy answers in English and opens the calculator", async ({
   await click("Overview");
   await expect(page.getByText("No transactions this month")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("the offline sample is interactive and isolated from private APIs", async ({
+  page,
+  context,
+}) => {
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/")) calls.push(r.url());
+  });
+  await page.addInitScript(() => localStorage.setItem("bb.sidebar", "hidden"));
+  await page.goto("/#demo");
+  const click = async (name: string) => button(page, name).click();
+  const fill = async (name: string, s: string) =>
+    page.getByLabel(name, { exact: true }).fill(s);
+  await expect(button(page, "Insights")).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await click("Categories");
+  await click("Add category");
+  await fill("Expense category", "Books");
+  await click("Save label");
+  await click("Add transaction");
+  await fill("Amount (₹)", "200");
+  await page
+    .getByRole("combobox", { name: "Category", exact: true })
+    .selectOption("Books");
+  await fill("Description (optional)", "Sample books");
+  await click("Save transaction");
+  await click("Edit Sample books");
+  await fill("Amount (₹)", "400");
+  await click("Save transaction");
+  await click("Ask Buddy");
+  await fill("Your question", "How much did I spend on books?");
+  await click("Ask");
+  await expect(
+    page.getByText(/Books spending in December 2026 is ₹400/),
+  ).toBeVisible();
+  await click("Close");
+  await click("Insights");
+  await expect(button(page, "Community")).toHaveCount(0);
+  await expect(page.getByText("Books", { exact: true })).toBeVisible();
+  await click("Example groups");
+  await click("Compare spending");
+  await expect(page.getByText(/48 simulated profiles/)).toBeVisible();
+  await click("% of income");
+  await expect(page.getByText("Gap (points)")).toBeVisible();
+  await capture(page, "offline-peer");
+  await click("Trends");
+  await expect(page.getByText(/spending was ₹35,400/)).toBeVisible();
+  await click("Reports");
+  const download = page.waitForEvent("download");
+  await click("Download sample CSV");
+  expect((await download).suggestedFilename()).toContain("sample.csv");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click("Open menu");
+  await click("Categories");
+  await click("Remove Books");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
+  await expect(button(page, "Remove Books")).toHaveCount(0);
+  await checkWidth(page);
+  await context.setOffline(false);
+  expect(calls).toEqual([]);
 });
