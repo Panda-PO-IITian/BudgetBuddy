@@ -33,7 +33,7 @@ const guides: Record<string, [string, string, string]> = {
   ],
   Insights: [
     "Find out where your spending goes.",
-    "Check the time period first. Look at your biggest categories, then review the transactions behind them. Sample comparison groups use fictional budgets.",
+    "Check the time period first. Look at your biggest categories, then review the transactions behind them. Open Compare to see which categories changed between two months.",
     "If spending is ₹3,000 higher this month, check for a one-time bill before changing your monthly budget.",
   ],
   "Ask Buddy": [

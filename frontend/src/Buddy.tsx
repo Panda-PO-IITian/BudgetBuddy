@@ -41,7 +41,7 @@ type Answer = {
   view: View;
   scenario?: Example;
 };
-type Result = {
+export type Result = {
   answer: Answer;
   source: "LOCAL" | "GUIDED" | "FALLBACK";
   tip?: Words;
@@ -61,6 +61,14 @@ const starters = [
   [ChartNoAxesCombined, "Forecast", "Estimate my spending this month"],
   [Calculator, "Fixed deposit", "FD ₹1 lakh at 7% for 1 year"],
   [CalendarDays, "Monthly SIP", "SIP ₹5,000 at 8% for 3 years"],
+] as const;
+const sampleStarters = [
+  [ReceiptText, "Spending", "How much did I spend last month?"],
+  [Wallet, "Budgets", "How much of my food budget is left?"],
+  [Target, "Savings goals", "Can I reach my goal in 12 months?"],
+  [ChartNoAxesCombined, "Trends", "Where did I spend the most?"],
+  [Calculator, "Balances", "What’s my bank balance?"],
+  [CalendarDays, "Savings", "How much did I save this month?"],
 ] as const;
 function BuddyMark() {
   return (
@@ -97,14 +105,18 @@ function BuddyMark() {
 
 export default function Buddy({
   data,
+  sample,
   expired,
   visit,
 }: {
-  data: Overview;
+  data: Pick<Overview, "month" | "today"> & {
+    workspace?: Overview["workspace"];
+  };
+  sample?: (question: string, month: string) => Result;
   expired: () => void;
   visit: (tab: number, month?: string, example?: Example) => void;
 }) {
-  const path = "/workspaces/" + data.workspace.id + "/buddy";
+  const path = "/workspaces/" + data.workspace?.id + "/buddy";
 
   const [q, edit] = useState(""),
     [month, period] = useState(data.month);
@@ -118,6 +130,7 @@ export default function Buddy({
     result = useRef<HTMLDivElement>(null);
   const a = reply?.answer;
   useEffect(() => {
+    if (sample) return;
     let live = true;
     request<{ enabled: boolean }>(path)
       .then((r) => {
@@ -150,12 +163,14 @@ export default function Buddy({
     echo(text);
     allow(false);
     try {
-      const res = (await submit(path, {
-        question: text,
-        month,
-        goal,
-        consent: share,
-      })) as Result;
+      const res = sample
+        ? sample(text, month)
+        : ((await submit(path, {
+            question: text,
+            month,
+            goal,
+            consent: share,
+          })) as Result);
       set(res);
     } catch (e: any) {
       if (e.status === 401) expired();
@@ -178,9 +193,9 @@ export default function Buddy({
             <div>
               <h2>{"What would you like to know?"}</h2>
               <p>
-                {
-                  "Ask about spending, savings or a calculation. Your records stay unchanged."
-                }
+                {sample
+                  ? "Explore six sample months. Answers update when you edit the demo."
+                  : "Ask about spending, savings or a calculation. Your records stay unchanged."}
               </p>
             </div>
           </div>
@@ -224,7 +239,7 @@ export default function Buddy({
                 <input
                   type="month"
                   aria-label={"Question month"}
-                  min="1900-01"
+                  min={sample ? "2026-07" : "1900-01"}
                   max={data.today.slice(0, 7)}
                   value={month}
                   disabled={busy}
@@ -307,7 +322,8 @@ export default function Buddy({
                       year: "numeric",
                     },
                   ),
-                a.period === data.today.slice(0, 7) &&
+                !sample &&
+                  a.period === data.today.slice(0, 7) &&
                   a.topic !== "TREND" &&
                   "Month to date",
               ]
@@ -378,7 +394,7 @@ export default function Buddy({
           }
         </p>
         <div>
-          {starters.map(([Icon, en, qe]) => (
+          {(sample ? sampleStarters : starters).map(([Icon, en, qe]) => (
             <button
               className="card"
               key={en}

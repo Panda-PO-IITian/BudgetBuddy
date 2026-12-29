@@ -70,23 +70,8 @@ Ridge reduced MAE slightly for regular incomes and increased it for uneven incom
 
 ## Compare and export
 
-**Compare → My spending** compares two completed months. **Example groups** uses deterministic fictional profiles with age, monthly income per person, household size, living situation and city type. The example for a retired renter in a metro has fewer than 30 profiles and is deliberately suppressed.
+**Compare → My spending** shows changes by category between two months after refunds. Select From and To in chronological order. If a month has no records, choose a different month. The same screen works offline in the sample workspace using its editable July–December 2026 records.
 
-**Community** uses a separate dataset. Viewing comparisons contributes nothing. A personal account can explicitly contribute one snapshot of its own individual budget for the last completed month to one self-selected group. Shared workspaces cannot contribute. The server sums spending net of refunds by category, counts zeros, combines unrecognized categories under Other and computes percentages using that profile’s income. A positive income and a recorded expense are required for participation. Category names, merchant notes and entries from a private ledger are never exposed to peers. A user may withdraw their contribution. Raw contributions remain account-linked until withdrawal, deletion or cleanup when participation changes in a later month.
-
-The release query counts distinct accounts, not transactions. It rounds monthly amounts to ₹100 and income shares to whole points, limiting magnitudes to ₹2 lakh and 200%. It publishes medians and arithmetic means once per group and month with a minimum of 30 accounts. No participant list, exact community size or filter intersections are available. Withdrawing leaves previously released aggregates unchanged. Account uniqueness does not verify identity or self-reported demographics. These opt-in snapshots can include test accounts and do not represent population statistics.
-
-For your side of the table, choose how many people the ledger covers. Amounts are divided by that number. Income percentages divide total spending by total income, which gives the same ratio as using both values per person. Percentage differences use the median as denominator. The income view uses percentage-point gaps. Missing income and undefined differences appear as dashes.
+The interface no longer offers sample group statistics or community participation. The earlier API and schema remain available for compatibility.
 
 **Reports** covers a single month or calendar year, including partial current periods through today. The activity list keeps reversed entries visible for audit. The PDF shortens long descriptions and may substitute unsupported characters. The Excel workbook keeps full descriptions, transaction IDs and numeric amounts across Summary, Categories and Activity. Keep both downloads private.
-
-## Offline comparisons
-
-The demo uses the same comparison component as a private workspace. It has no path to a community release or a participation action. Its example statistics are the output of the deterministic Java generator. To regenerate from the repository root after changing an example, build the backend and run the following commands with JDK 21 on Linux or macOS.
-
-```sh
-(cd backend && mvn -DskipTests package dependency:build-classpath -Dmdep.outputFile=target/demo-classpath)
-classpath="backend/target/classes:$(cat backend/target/demo-classpath)"
-javac -proc:none -cp "$classpath" -d backend/target scripts/ExportDemo.java
-java -cp "backend/target:$classpath" in.budgetbuddy.ExportDemo > frontend/src/examples.ts
-```

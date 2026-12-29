@@ -62,7 +62,7 @@ Open **Trends** for monthly changes and spending estimates, **Recurring** for re
 
 ### Compare and plan
 
-**Insights → Compare** opens with your own monthly totals. Try **Example groups** for simulated student, worker, family and retiree budgets. **Community** only publishes a group snapshot when at least 30 distinct accounts contribute to the same completed month and profile. Reading a result never opts you in. [How the comparisons work](docs/Phase-5.md#compare-and-export).
+**Insights → Compare → My spending** compares two months in your workspace. Pick From and To to see each category’s spending after refunds and the change in rupees. Months without entries are flagged. The demo uses only its own editable sample data.
 
 In the [demo](https://budgetbuddy-india.vercel.app/#demo), open **Money planner** and try the ₹75,000 laptop. The sample has ₹1,01,500 in cash and bank accounts and ₹1,00,000 reserved for a goal. With ₹1,500 available and ₹15,000 saved each month, the remaining ₹73,500 takes five months. Select the ₹25,000 phone to see the estimate drop to two months. Open **How did we calculate this?** to see the steps.
 
@@ -141,6 +141,6 @@ The application uses React, TypeScript, Vite, Tailwind utilities, CSS, Java 21, 
 
 ## Limits
 
-Private workspaces support Cash and Bank in INR. Imports require confirmation. Scheduled entries require a manual action. Reminders are inside the app. Spending estimates use past entries. Community profiles are self-reported and can include test data. Keep test statements and private exports outside the project. There is no bank sync, email delivery or mailbox verification. Share invitation codes privately and store recovery links securely. The sample dashboard keeps its three fictional guided examples. The full assistant is in the signed-in workspace.
+Private workspaces support Cash and Bank in INR. Imports require confirmation. Scheduled entries require a manual action. Reminders are inside the app. Spending estimates use past entries. Keep test statements and private exports outside the project. There is no bank sync, email delivery or mailbox verification. Share invitation codes privately and store recovery links securely. The demo uses the same Ask Buddy screen with local, rule-based answers about six sample months, budget limits, balances and goal timelines. Sign in for the full set of calculations and forecasts.
 
 Sessions and sign-in limits are local to one Java process. Restarting the server signs users out. Use a reviewed HTTPS setup, persistent abuse controls, verified mailbox recovery, stronger operational controls and a tested backup process before handling personal data.

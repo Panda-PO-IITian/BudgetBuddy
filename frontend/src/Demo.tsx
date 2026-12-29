@@ -1,6 +1,6 @@
 import PageGuide from "./PageGuide";
-import { Compare, type Peer } from "./Insights";
-import examples from "./examples";
+import { Compare } from "./Insights";
+import Buddy, { type Result } from "./Buddy";
 import { confirmAction } from "./confirm";
 import MoneyTools from "./MoneyTools";
 import { useNavigation } from "./Navigation";
@@ -148,6 +148,7 @@ const pages = [
   "Money planner",
   "Categories",
   "Insights",
+  "Ask Buddy",
 ];
 const navIcons = [
   LayoutDashboard,
@@ -896,10 +897,7 @@ export default function Demo() {
       Expense: [],
       Income: [],
     }),
-    [questionText, typeQuestion] = useState(""),
-    [reply, respond] = useState(""),
     [labelError, problem] = useState(""),
-    [ask, A] = useState(0),
     [selected, V] = useState(0);
   function go(i: number, f = "All") {
     P(i);
@@ -931,9 +929,9 @@ export default function Demo() {
   const limits = cat.map((c) => caps.get(c) ?? 0);
   const amounts = cat.map((c) => categoryExpenses(current, c));
   const pct = goal ? Math.min(100, Math.floor((100 * saved) / goal)) : 0;
-  function acc(a: string) {
+  function acc(a: string, until = m) {
     return rows
-      .filter((r) => r.month <= m)
+      .filter((r) => r.month <= until)
       .reduce(
         (s, r) =>
           s +
@@ -950,100 +948,165 @@ export default function Demo() {
         a === "Cash" ? 12000 : 25000,
       );
   }
-  const suggestions = [
-    "How much did I save?",
-    "Where did I spend the most?",
-    "Can I reach my goal in a year?",
-  ];
-  const big = Math.max(...amounts);
-  const answers = [
-    "In " +
-      today(m) +
-      ", income was " +
-      money(income) +
-      " and expenses were " +
-      money(spent) +
-      ". That leaves " +
-      money(net) +
-      ". Transfers do not affect this figure.",
-    big
-      ? cat[amounts.indexOf(big)] +
-        " was the largest spending category at " +
-        money(big) +
-        ", or " +
-        ((big * 100) / spent).toFixed(1) +
-        "% of your spending."
-      : "No expenses recorded this month.",
-    !goal
-      ? "Set a positive target in Savings goals first."
-      : "With " +
-        money(saved) +
-        " already saved, reaching " +
-        money(goal) +
-        " in 12 months takes " +
-        money(due(goal, saved, 0, 12)) +
-        " each month without interest. Open Savings goals to compare with your recent history.",
-  ];
-  function askSample() {
-    const text = questionText.trim().toLowerCase();
-    const match = cat.findIndex((c) => text.includes(c.toLowerCase()));
-    let answer = "",
-      tab = 0;
+  function samplePeriod(i: number) {
+    return "2026-" + String(i + 7).padStart(2, "0");
+  }
+  function askSample(question: string, period: string): Result {
+    const text = question.toLowerCase();
+    const named = months.findIndex((n) => text.includes(n.toLowerCase()));
+    const i =
+      named >= 0
+        ? named
+        : Number(period.slice(-2)) -
+          7 -
+          (/\b(last|previous) month/.test(text) ? 1 : 0);
+    function answer(
+      view: Result["answer"]["view"],
+      title: string,
+      explanation: string,
+      values: Record<string, number> = {},
+    ): Result {
+      return {
+        source: "LOCAL",
+        answer: {
+          view,
+          topic: "SAMPLE",
+          title: { en: title },
+          explanation: { en: explanation },
+          subject: "Sample workspace",
+          period: i >= 0 && i <= 5 ? samplePeriod(i) : undefined,
+          choices: [],
+          facts: Object.entries(values).map(([en, value]) => ({
+            label: { en },
+            value: String(value),
+            unit: "INR",
+          })),
+        },
+      };
+    }
     if (
-      /\b(last|previous|next) month|\b(july|august|september|october|november|december)\b/.test(
-        text,
-      )
+      i < 0 ||
+      i > 5 ||
+      /\b(next month|january|february|march|april|may|june)\b/.test(text)
     )
-      answer =
-        "Choose the month in the top bar before asking. I’m looking at " +
-        today(m) +
-        ".";
-    else if (/\b(delete|change|remove|add|edit)\b/.test(text))
-      answer = "I can only read sample data. Open Transactions to change it.";
-    else if (match >= 0) {
-      const gap = limits[match] - amounts[match];
-      tab = 1;
-      answer =
-        cat[match] +
-        " spending in " +
-        today(m) +
-        " is " +
-        money(amounts[match]) +
-        ". " +
-        (limits[match]
-          ? money(Math.abs(gap)) +
-            (gap < 0 ? " over budget." : " left in the budget.")
-          : "No category limit set.");
-    } else if (/goal|motorcycle|bike|target/.test(text)) {
-      tab = 2;
-      answer = answers[2];
-    } else if (/biggest|most|largest|highest/.test(text)) {
-      tab = 1;
-      answer = answers[1];
-    } else if (/balance|bank|cash/.test(text))
-      answer =
-        "At the end of " +
-        today(m) +
-        ", Bank holds " +
-        money(acc("Bank")) +
-        " and Cash holds " +
-        money(acc("Cash")) +
-        ".";
-    else if (/budget|limit/.test(text)) {
-      tab = 1;
-      const over = cat.filter(
-        (_, i) => limits[i] > 0 && amounts[i] > limits[i],
+      return answer(
+        "overview",
+        "Outside the sample",
+        "Choose a month from July to December 2026.",
       );
-      answer = over.length
-        ? "Over budget this month in " + over.join(", ") + "."
-        : "All categories with a limit are within budget.";
-    } else if (/save|saving|spend|spent|income|expense|earn|salary/.test(text))
-      answer = answers[0];
-    else
-      answer =
-        "Try asking “How much did I spend on food?” or “What’s my bank balance?”";
-    A(tab);
-    respond(answer);
+    if (/\b(delete|change|remove|add|edit)\b/.test(text))
+      return answer(
+        "transactions",
+        "Read-only answers",
+        "Open Transactions to edit the demo.",
+      );
+    const items = rows.filter((r) => r.month === i);
+    const { income, spent, net } = totals(items);
+    const cats = [
+      ...new Set([
+        ...expense,
+        ...items.filter((r) => r.kind === "Expense").map((r) => r.category),
+      ]),
+    ];
+    const amounts = cats.map((c) => categoryExpenses(items, c));
+    const match = cats.find(
+      (c) =>
+        text.split(/[^\p{L}\p{N}]+/u).includes(c.toLowerCase()) ||
+        (" " + text.replace(/[?.!]/g, " ") + " ").includes(
+          " " + c.toLowerCase() + " ",
+        ),
+    );
+    if (match) {
+      const cost = categoryExpenses(items, match),
+        cap = caps.get(match) ?? 0,
+        gap = cap - cost;
+      return answer(
+        "budgets",
+        match + " budget",
+        match +
+          " spending in " +
+          today(i) +
+          " is " +
+          money(cost) +
+          ". " +
+          (cap
+            ? money(Math.abs(gap)) +
+              (gap < 0 ? " over budget." : " left in your budget.")
+            : "No limit set."),
+        cap ? { Spent: cost, Limit: cap } : { Spent: cost },
+      );
+    }
+    if (/goal|target|motorcycle|bike/.test(text)) {
+      const duration = text.match(/(\d+)\s*(month|year)/);
+      const n = duration
+        ? Number(duration[1]) * (duration[2] === "year" ? 12 : 1)
+        : 12;
+      if (n < 1 || n > 600)
+        return answer("goals", "Choose a timeframe", "Try 1 to 600 months.");
+      const need = due(goal, saved, 0, n);
+      return answer(
+        "goals",
+        "Your savings goal",
+        need
+          ? "Over " +
+              n +
+              " months without interest, you need " +
+              money(need) +
+              " per month. " +
+              (net >= need
+                ? "This month’s savings cover that amount."
+                : "This month’s savings fall short by " +
+                  money(need - net) +
+                  ".")
+          : "Your savings already cover this target.",
+        { Target: goal, Saved: saved, "Monthly amount": need },
+      );
+    }
+    if (/most|largest|biggest|highest/.test(text)) {
+      const big = Math.max(...amounts);
+      return answer(
+        "transactions",
+        "Top expense",
+        big
+          ? cats[amounts.indexOf(big)] +
+              " accounts for " +
+              ((big * 100) / spent).toFixed(1) +
+              "% of spending."
+          : "No expenses this month.",
+        { Largest: big, "Total spending": spent },
+      );
+    }
+    if (/balance|bank|cash/.test(text))
+      return answer(
+        "overview",
+        "Account balances",
+        "Includes opening balances and transfers through " + today(i) + ".",
+        { Bank: acc("Bank", i), Cash: acc("Cash", i) },
+      );
+    if (/budget|limit/.test(text)) {
+      const over = cats.filter(
+        (c, k) => caps.get(c) && amounts[k] > caps.get(c)!,
+      );
+      return answer(
+        "budgets",
+        "Budget check",
+        over.length
+          ? "Over budget in " + over.join(", ") + "."
+          : "No recorded spending exceeds a set limit.",
+      );
+    }
+    if (/save|saving|spend|spent|income|expense|earn|salary/.test(text))
+      return answer(
+        "transactions",
+        "Monthly summary",
+        "Income minus spending gives your savings. Transfers are excluded.",
+        { Income: income, Spending: spent, Savings: net },
+      );
+    return answer(
+      "overview",
+      "Try a sample question",
+      "Ask about spending, budgets, savings goals or account balances. Try “How much did I spend on food?”",
+    );
   }
   const reset = () => {
     T(initial);
@@ -1053,16 +1116,12 @@ export default function Demo() {
     L(defaultLimits);
     custom({ Expense: [], Income: [] });
     H(false);
-    A(0);
+
     go(0);
     location.reload();
   };
   const close = () => O("");
-  const question = () => {
-    typeQuestion("");
-    respond("");
-    O("Ask Buddy");
-  };
+  const question = () => go(8);
   return (
     <>
       <div className="mobile">
@@ -1110,8 +1169,8 @@ export default function Demo() {
             );
           })}
           <button
+            aria-current={p === 8 ? "page" : undefined}
             onClick={() => {
-              U(false);
               question();
             }}
           >
@@ -1176,21 +1235,23 @@ export default function Demo() {
             </h1>
           </div>
           <div className="actions">
-            <div className="period">
-              <CalendarDays />
-              <select
-                aria-label="View month"
-                value={m}
-                onChange={(e) => M(+e.target.value)}
-              >
-                {months.map((name, i) => (
-                  <option key={name} value={i}>
-                    {name} 2026
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={15} />
-            </div>
+            {p !== 8 && (
+              <div className="period">
+                <CalendarDays />
+                <select
+                  aria-label="View month"
+                  value={m}
+                  onChange={(e) => M(+e.target.value)}
+                >
+                  {months.map((name, i) => (
+                    <option key={name} value={i}>
+                      {name} 2026
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={15} />
+              </div>
+            )}
             <button className="primary" onClick={() => O("Add transaction")}>
               <Plus size={18} /> Add transaction
             </button>
@@ -1402,6 +1463,18 @@ export default function Demo() {
             })}
           </div>
         )}
+        {p === 8 && (
+          <Buddy
+            key={m}
+            data={{ month: samplePeriod(m), today: "2026-12-31" }}
+            sample={askSample}
+            expired={() => {}}
+            visit={(tab, period) => {
+              if (period) M(Number(period.slice(-2)) - 7);
+              go([0, 1, 2, 6, 3, 4, 7][tab]);
+            }}
+          />
+        )}
         {p === 7 && <DemoInsights rows={rows} month={m} key={m} />}
         {p === 2 && (
           <section className="card stack">
@@ -1514,53 +1587,6 @@ export default function Demo() {
                 go(1);
               }}
             />
-          ) : modal === "Ask Buddy" ? (
-            <div className="stack">
-              <p className="note">
-                Ask about this sample month’s income, spending, budgets, account
-                balances or savings goal.
-              </p>
-              <form
-                className="demoQuestion"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  askSample();
-                }}
-              >
-                <label>
-                  Your question
-                  <input
-                    value={questionText}
-                    maxLength={180}
-                    placeholder="How much did I spend on food?"
-                    required
-                    onChange={(e) => typeQuestion(e.target.value)}
-                  />
-                </label>
-                <button className="primary">Ask</button>
-              </form>
-              {suggestions.map((s, i) => (
-                <button
-                  key={s}
-                  className={"prompt " + (ask === i ? "chosen" : "")}
-                  onClick={() => {
-                    A(i);
-                    respond("");
-                    typeQuestion("");
-                  }}
-                >
-                  {s}
-                  <ChevronRight size={16} />
-                </button>
-              ))}
-              <div className="callout" lang="en" aria-live="polite">
-                {reply || answers[ask]}
-              </div>
-              <button className="primary" onClick={() => go([1, 2, 3][ask])}>
-                {"Open " + pages[[1, 2, 3][ask]].toLowerCase()}{" "}
-                <ArrowRight size={16} />
-              </button>
-            </div>
           ) : modal === "About this demo" ? (
             <div className="stack">
               <p>
@@ -1633,37 +1659,6 @@ function DemoInsights({ rows, month }: { rows: Row[]; month: number }) {
     };
   });
   const current = details[month].totals;
-  function example(index: number, people: number): Peer {
-    const g = examples[index],
-      values = new Map<string, number>();
-    for (const [label, value] of Object.entries(current.categories)) {
-      const key =
-        g.rows.find(
-          (c) =>
-            c.category !== "Total" &&
-            c.category.toLowerCase() === label.toLowerCase(),
-        )?.category ?? "Other";
-      values.set(key, (values.get(key) ?? 0) + value);
-    }
-    values.set("Total", current.net);
-    return {
-      month: details[month].period,
-      count: g.count || null,
-      suppressed: !g.count,
-      categories: g.rows.map((row) => {
-        const value = values.get(row.category) ?? 0;
-        return {
-          ...row,
-          mine: current.records
-            ? Math.round((100 * value) / people) / 100
-            : null,
-          mineShare: current.income
-            ? Math.round((10000 * value) / current.income) / 100
-            : null,
-        };
-      }),
-    };
-  }
   function download() {
     const csv = [
       "Month,Income (INR),Spending (INR),Savings (INR)",
@@ -1696,13 +1691,7 @@ function DemoInsights({ rows, month }: { rows: Row[]; month: number }) {
         ))}
       </div>
       {tab === "Compare" ? (
-        <Compare
-          state={{ sizes: examples.map((g) => g.people), contributed: -1 }}
-          groups={examples.map((g) => g.name)}
-          months={details}
-          example={example}
-          periodIndex={month}
-        />
+        <Compare months={details} periodIndex={month} />
       ) : tab === "Trends" ? (
         <>
           <Trend data={data} />

@@ -37,7 +37,16 @@ test("demo opens without sign-up, planner works and Exit returns to sign-in", as
   await capture(page, "sample");
   await button(page, "Ask Buddy").click();
   await expect(page.getByText("हिंदी")).toHaveCount(0);
-  await button(page, "Close").click();
+  await button(page, "Spending How much did I spend last month?").click();
+  await button(page, "Ask").click();
+  await expect(page.locator(".bbAnswer")).toContainText("November 2026");
+  await expect(page.locator(".bbAnswer")).toContainText("₹37,000");
+  await button(page, "Check transactions").click();
+  await expect(
+    page.getByRole("heading", { name: "Transactions", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("View month")).toHaveValue("4");
+  await page.getByLabel("View month").selectOption("5");
   await button(page, "Money planner").click();
   await expect(
     page.getByRole("heading", { name: "Save for 5 months" }),
@@ -565,30 +574,12 @@ test("statement to trends, recurring bills, private comparisons and exports", as
     .click();
   await expect(button(page, "Record")).toBeDisabled();
   await click("Compare");
-  await expect(button(page, "My spending")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await click("Example groups");
-  const groups = page.getByRole("combobox", { name: /Group/ });
-  await expect(groups).not.toContainText(/North|East|South|West/);
-  await groups.selectOption("4");
-  await click("Compare spending");
-  await expect(page.getByText(/Example unavailable/)).toBeVisible();
-  await groups.selectOption("0");
-  await click("Compare spending");
-  await expect(page.getByText(/48 simulated profiles/)).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await checkWidth(page);
-  await capture(page, "peer");
-  await click("% of income");
-  await expect(page.getByText("Gap (points)")).toBeVisible();
-  await click("Community");
-  await click("Compare spending");
   await expect(
-    page.getByText(/Community results are still private/),
+    page.getByRole("heading", { name: "My spending" }),
   ).toBeVisible();
-  await expect(button(page, "Contribute this month")).toBeDisabled();
+  await expect(button(page, "Example groups")).toHaveCount(0);
+  await expect(button(page, "Community")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
   await checkWidth(page);
   await click("Trends");
   await checkWidth(page);
@@ -745,16 +736,12 @@ test("the offline sample is interactive and isolated from private APIs", async (
   await expect(
     page.getByText(/Books spending in December 2026 is ₹400/),
   ).toBeVisible();
-  await click("Close");
   await click("Insights");
   await expect(button(page, "Community")).toHaveCount(0);
   await expect(page.getByText("Books", { exact: true })).toBeVisible();
-  await click("Example groups");
-  await click("Compare spending");
-  await expect(page.getByText(/48 simulated profiles/)).toBeVisible();
-  await click("% of income");
-  await expect(page.getByText("Gap (points)")).toBeVisible();
-  await capture(page, "offline-peer");
+  await expect(button(page, "Example groups")).toHaveCount(0);
+  await page.locator(".ixCompare select").first().selectOption("1");
+  await expect(page.locator(".ixPeer").first()).toContainText("August 2026");
   await click("Trends");
   await expect(page.getByText(/spending was ₹35,400/)).toBeVisible();
   await click("Reports");
